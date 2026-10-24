@@ -64,5 +64,39 @@ module fpga_top (
         .max_latency     (),
         .total_latency   ()
     );
-  
+    
+  // 4.  Order parser  
+    wire              order_side;
+    wire [`ID_W-1:0]  order_id;
+    wire [`PRICE_W-1:0] order_price;
+    wire [`QTY_W-1:0]  order_qty;
+    wire [`TS_W-1:0]   order_ts;
+    wire [`CYC_W-1:0]  order_arrival;
+    wire              stats_req;
+    wire              parser_err_valid;
+    wire [3:0]        parser_err_code;
+    wire [`ID_W-1:0]  parser_err_id;
+
+    order_parser u_order_parser (
+        .clk          (clk),
+        .rst          (rst),
+        .byte_valid   (rx_byte_valid),
+        .byte_data    (rx_byte_data),
+        .arrival_cycle(cycle_cnt),
+        .order_valid  (order_valid),
+        .order_side   (order_side),
+        .order_id     (order_id),
+        .order_price  (order_price),
+        .order_qty    (order_qty),
+        .order_ts     (order_ts),
+        .order_arrival(order_arrival),
+        .stats_req    (stats_req),
+        .err_valid    (parser_err_valid),
+        .err_code     (parser_err_code),
+        .err_id       (parser_err_id)
+    );
+
+    // stats_req -> snapshot
+    assign perf_snapshot = stats_req;
+    
 endmodule
