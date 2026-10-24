@@ -17,5 +17,19 @@ module fpga_top (
         .btn_rst_n(btn_rst_n),
         .rst      (rst)
     );
-  
+
+ // 2.  UART RX  
+    wire       rx_byte_valid;
+    wire [7:0] rx_byte_data;
+    wire       rx_frame_err;
+
+    uart_rx u_uart_rx (
+        .clk      (clk),
+        .rst      (rst),
+        .rx       (uart_rx_pin),
+        .data     (rx_byte_data),
+        .valid    (rx_byte_valid),
+        .frame_err(rx_frame_err)
+    );
+ 
 endmodule
