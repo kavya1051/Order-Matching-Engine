@@ -53,6 +53,22 @@ module order_parser (
 
     reg [3:0] state;
 
-    
+    // Packet assembly registers
+
+    reg [7:0]  pkt_type;
+    reg [7:0]  pkt_id_hi, pkt_id_lo;
+    reg [7:0]  pkt_price_hi, pkt_price_lo;
+    reg [7:0]  pkt_qty_hi,   pkt_qty_lo;
+    reg [7:0]  pkt_ts_hi,    pkt_ts_lo;
+    reg [7:0]  pkt_chksum;
+    reg [7:0]  chk_acc;        // running XOR of bytes 1..9
+    reg [`CYC_W-1:0] arr_latch; // latched arrival_cycle at first header
+
+    // Inter-byte timeout counter
+
+    // 20 bits: supports TIMEOUT_CYCLES up to 2^20 = 1 048 576
+    // At 100 MHz this covers timeouts up to ~10 ms.
+    reg [19:0] timeout_cnt;
+    wire       timeout_tick = (timeout_cnt == TIMEOUT_CYCLES[19:0] - 20'd1);
 
 endmodule
