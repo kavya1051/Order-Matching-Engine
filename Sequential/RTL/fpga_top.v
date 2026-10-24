@@ -319,4 +319,17 @@ module fpga_top (
     assign perf_trade_latency_in= {{(`CYC_W-16){1'b0}}, trade_latency};
     assign perf_trade_lat_valid = matcher_trade_accepted;
           
+    // 9.  Error source merging (parser > FIFO overflow > matcher)
+    wire merged_err_valid;
+    wire [3:0] merged_err_code;
+    wire [`ID_W-1:0] merged_err_id;
+
+    assign merged_err_valid = parser_err_valid  | fifo_overflow    | matcher_err_valid;
+    assign merged_err_code  = parser_err_valid  ? parser_err_code  :
+                              fifo_overflow      ? `ERR_FIFO_OVERFLOW :
+                                                   matcher_err_code;
+    assign merged_err_id    = parser_err_valid  ? parser_err_id    :
+                              fifo_overflow      ? order_id          :
+                                                   matcher_err_id;
+
 endmodule
