@@ -359,4 +359,49 @@ module fpga_top (
         .tx_ready     (tx_ready_w)
     );
   
+  // 11. UART TX  
+    uart_tx u_uart_tx (
+        .clk     (clk),
+        .rst     (rst),
+        .tx_valid(tx_valid_w),
+        .tx_data (tx_data_w),
+        .tx_ready(tx_ready_w),
+        .tx      (uart_tx_pin)
+    );
+
+    // 12. LED indicators
+    // [7] heartbeat: ~6 Hz toggle at 100 MHz (bit 23 of cycle_cnt)
+    // [6] UART RX sticky
+    // [5] UART TX sticky
+    // [4] error sticky
+    // [3] buy book non-empty
+    // [2] sell book non-empty
+    // [1] matcher busy
+    // [0] FIFO non-empty
+
+    reg led_rx_sticky;
+    reg led_tx_sticky;
+    reg led_err_sticky;
+
+    always @(posedge clk) begin
+        if (rst) begin
+            led_rx_sticky  <= 1'b0;
+            led_tx_sticky  <= 1'b0;
+            led_err_sticky <= 1'b0;
+        end else begin
+            if (rx_byte_valid)    led_rx_sticky  <= 1'b1;
+            if (tx_valid_w && tx_ready_w) led_tx_sticky  <= 1'b1;
+            if (merged_err_valid) led_err_sticky <= 1'b1;
+        end
+    end
+
+    assign led[7] = cycle_cnt[23];
+    assign led[6] = led_rx_sticky;
+    assign led[5] = led_tx_sticky;
+    assign led[4] = led_err_sticky;
+    assign led[3] = !buy_empty;
+    assign led[2] = !sell_empty;
+    assign led[1] = matcher_busy;
+    assign led[0] = !fifo_empty;
+
 endmodule
