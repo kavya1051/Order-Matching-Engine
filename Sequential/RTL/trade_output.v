@@ -128,4 +128,27 @@ module trade_output (
         (pkt_type_r == PKT_ERR)   ? 4'd4  :
         (pkt_type_r == PKT_STATS) ? 4'd13 : 4'd0;
 
+         // Main sequential logic
+    always @(posedge clk) begin
+        if (rst) begin
+            trade_ready   <= 1'b1;
+            tx_valid      <= 1'b0;
+            tx_data       <= 8'd0;
+            pkt_type_r    <= PKT_NONE;
+            byte_idx      <= 4'd0;
+            chk_acc       <= 8'd0;
+            stats_pending <= 1'b0;
+            err_buf_valid <= 1'b0;
+            err_buf_code  <= 4'd0;
+            err_buf_id    <= {`ID_W{1'b0}};
+            lt_buy_id     <= {`ID_W{1'b0}};
+            lt_sell_id    <= {`ID_W{1'b0}};
+            lt_price      <= {`PRICE_W{1'b0}};
+            lt_qty        <= {`QTY_W{1'b0}};
+            lt_latency    <= 16'd0;
+            ls_orders     <= 32'd0;
+            ls_trades     <= 32'd0;
+            ls_active     <= 32'd0;
+        end else begin
+
 endmodule
