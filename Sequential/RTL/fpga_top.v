@@ -218,5 +218,105 @@ module fpga_top (
         .upd_idx          (ec_upd_idx),
         .upd_qty          (ec_upd_qty)
     );
-        
+
+    wire              trade_valid;
+    wire              trade_ready;
+    wire [`ID_W-1:0]  trade_buy_id;
+    wire [`ID_W-1:0]  trade_sell_id;
+    wire [`PRICE_W-1:0] trade_price;
+    wire [`QTY_W-1:0] trade_qty;
+    wire [15:0]       trade_latency;
+    wire              matcher_order_accepted;
+    wire              matcher_order_done;
+    wire              matcher_trade_accepted;
+    wire              matcher_err_valid;
+    wire [3:0]        matcher_err_code;
+    wire [`ID_W-1:0]  matcher_err_id;
+    wire              matcher_busy;
+
+    // Matcher also drives exec_commit inputs (latched inside matcher_seq)
+    // These wires carry the values from matcher's internal latched state
+    // out to exec_commit.  matcher_seq exposes them via its output ports.
+    wire              m_ec_inc_side;
+    wire [`ID_W-1:0]  m_ec_inc_id;
+    wire [`QTY_W-1:0] m_ec_inc_remaining;
+    wire [`BIDX_W-1:0] m_ec_res_idx;
+    wire [`ID_W-1:0]  m_ec_res_id;
+    wire [`PRICE_W-1:0] m_ec_res_price;
+    wire [`QTY_W-1:0] m_ec_res_qty;
+
+    matcher_seq u_matcher_seq (
+        .clk             (clk),
+        .rst             (rst),
+        .cycle_cnt       (cycle_cnt),
+        // FIFO
+        .fifo_empty      (fifo_empty),
+        .fifo_rd_en      (fifo_rd_en),
+        .fifo_rd_data    (fifo_rd_data),
+        // Order book command
+        .ob_cmd_valid    (ob_cmd_valid),
+        .ob_cmd_ready    (ob_cmd_ready),
+        .ob_cmd_op       (ob_cmd_op),
+        .ob_cmd_side     (ob_cmd_side),
+        .ob_cmd_idx      (ob_cmd_idx),
+        .ob_cmd_id       (ob_cmd_id),
+        .ob_cmd_price    (ob_cmd_price),
+        .ob_cmd_qty      (ob_cmd_qty),
+        // Order book response
+        .ob_rsp_valid    (ob_rsp_valid),
+        .ob_rsp_found    (ob_rsp_found),
+        .ob_rsp_full     (ob_rsp_full),
+        .ob_rsp_idx      (ob_rsp_idx),
+        .ob_rsp_id       (ob_rsp_id),
+        .ob_rsp_price    (ob_rsp_price),
+        .ob_rsp_qty      (ob_rsp_qty),
+        // exec_commit
+        .ec_start        (ec_start),
+        .ec_done         (ec_done),
+        .ec_trade_qty    (ec_trade_qty),
+        .ec_new_inc_rem  (ec_new_inc_rem),
+        .ec_trade_buy_id (ec_trade_buy_id),
+        .ec_trade_sell_id(ec_trade_sell_id),
+        .ec_trade_price  (ec_trade_price),
+        .ec_upd_idx      (ec_upd_idx),
+        .ec_upd_qty      (ec_upd_qty),
+        // Trade output
+        .trade_valid     (trade_valid),
+        .trade_ready     (trade_ready),
+        .trade_buy_id    (trade_buy_id),
+        .trade_sell_id   (trade_sell_id),
+        .trade_price     (trade_price),
+        .trade_qty       (trade_qty),
+        .trade_latency   (trade_latency),
+        // Control
+        .order_accepted  (matcher_order_accepted),
+        .order_done      (matcher_order_done),
+        .trade_accepted  (matcher_trade_accepted),
+        .err_valid       (matcher_err_valid),
+        .err_code        (matcher_err_code),
+        .err_id          (matcher_err_id),
+        .busy            (matcher_busy)
+    );
+
+    // Connect exec_commit inputs from matcher outputs
+    // Note: matcher_seq directly drives ec_start and reads ec_done,ec_trade_qty etc.
+    // The data inputs to exec_commit come from matcher's internal registers.
+    // We use the ob_rsp_* outputs (latched in order_book) since matcher reads
+    // them in S_P2_EXEC. We tie these directly here so exec_commit receives
+    // the same values as matcher.
+    assign ec_inc_side     = u_matcher_seq.inc_side_r;
+    assign ec_inc_id       = u_matcher_seq.inc_id_r;
+    assign ec_inc_remaining= u_matcher_seq.inc_remaining_r;
+    assign ec_res_idx      = ob_rsp_idx;
+    assign ec_res_id       = ob_rsp_id;
+    assign ec_res_price    = ob_rsp_price;
+    assign ec_res_qty      = ob_rsp_qty;
+
+    // perf_counters connections
+    assign perf_order_accepted  = matcher_order_accepted;
+    assign perf_order_done      = matcher_order_done;
+    assign perf_trade_accepted  = matcher_trade_accepted;
+    assign perf_trade_latency_in= {{(`CYC_W-16){1'b0}}, trade_latency};
+    assign perf_trade_lat_valid = matcher_trade_accepted;
+          
 endmodule
