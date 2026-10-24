@@ -64,5 +64,42 @@ module order_book (
     assign buy_full   = (buy_count_r  == `BOOK_DEPTH);
     assign sell_full  = (sell_count_r == `BOOK_DEPTH);
 
+    localparam S_IDLE       = 3'd0;
+    localparam S_SCAN       = 3'd1;   // OP_FIND_BEST or OP_INSERT scan
+    localparam S_POST_SCAN  = 3'd2;   // act on scan result
+    localparam S_UPDATE     = 3'd3;   // OP_UPDATE direct slot access
+    localparam S_RESPOND    = 3'd4;   // pulse rsp_valid for 1 cycle
+
+    reg [2:0] state;
+
+    // Latched command fields
+
+    reg [1:0]           latched_op;
+    reg                 latched_side;
+    reg [`BIDX_W-1:0]   latched_idx;
+    reg [`ID_W-1:0]     latched_id;
+    reg [`PRICE_W-1:0]  latched_price;
+    reg [`QTY_W-1:0]    latched_qty;
+
+
+    // Scan state
+    reg [`BIDX_W-1:0]   scan_idx;     // current slot being checked
+    
+    // FIND_BEST tracking
+    reg                 scan_found;
+    reg [`PRICE_W-1:0]  scan_best_price;
+    reg [31:0]          scan_best_seq;
+    reg [`BIDX_W-1:0]   scan_best_idx;
+    reg [`ID_W-1:0]     scan_best_id;
+    reg [`QTY_W-1:0]    scan_best_qty;
+
+    // Response registers (driven in S_POST_SCAN / S_UPDATE before S_RESPOND)
+
+    reg rsp_found_r;
+    reg rsp_full_r;
+    reg [`BIDX_W-1:0]  rsp_idx_r;
+    reg [`ID_W-1:0]    rsp_id_r;
+    reg [`PRICE_W-1:0] rsp_price_r;
+    reg [`QTY_W-1:0]   rsp_qty_r;
 
 endmodule
