@@ -332,4 +332,31 @@ module fpga_top (
                               fifo_overflow      ? order_id          :
                                                    matcher_err_id;
 
+   // 10. Trade output
+    wire tx_valid_w;
+    wire [7:0] tx_data_w;
+    wire tx_ready_w;
+
+    trade_output u_trade_output (
+        .clk          (clk),
+        .rst          (rst),
+        .trade_valid  (trade_valid),
+        .trade_ready  (trade_ready),
+        .trade_buy_id (trade_buy_id),
+        .trade_sell_id(trade_sell_id),
+        .trade_price  (trade_price),
+        .trade_qty    (trade_qty),
+        .trade_latency(trade_latency),
+        .err_valid    (merged_err_valid),
+        .err_code     (merged_err_code[3:0]),
+        .err_id       (merged_err_id),
+        .stats_req    (stats_req),
+        .snap_orders  (snap_orders),
+        .snap_trades  (snap_trades),
+        .snap_active  (snap_active),
+        .tx_valid     (tx_valid_w),
+        .tx_data      (tx_data_w),
+        .tx_ready     (tx_ready_w)
+    );
+  
 endmodule
