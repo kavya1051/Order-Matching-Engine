@@ -61,4 +61,63 @@ module matcher_seq (
     output reg               busy
 );
 
+    // FSM state encoding (4-bit localparam)
+    localparam S_IDLE         = 4'd0;
+    localparam S_P0_POP       = 4'd1;
+    localparam S_P1_FIND      = 4'd2;
+    localparam S_P1_WAIT      = 4'd3;
+    localparam S_P2_PIPE1     = 4'd4;
+    localparam S_P2_PIPE2     = 4'd5;
+    localparam S_P2_UPD       = 4'd6;
+    localparam S_P2_UPD_WAIT  = 4'd7;
+    localparam S_P2_TRADE     = 4'd8;
+    localparam S_P2_LOOP      = 4'd9;
+    localparam S_INSERT       = 4'd10;
+    localparam S_INSERT_WAIT  = 4'd11;
+    localparam S_DONE         = 4'd12;
+
+    reg [3:0] state;
+
+    // Latched incoming order fields
+    reg               inc_side_r;
+    reg [`ID_W-1:0]   inc_id_r;
+    reg [`PRICE_W-1:0] inc_price_r;
+    reg [`QTY_W-1:0]  inc_remaining_r;
+    reg [`CYC_W-1:0]  inc_arrival_r;
+
+    // Opposite book side
+    wire opp_side = ~inc_side_r;
+
+    
+    // Pipeline Stage 1 intermediate registers (Captures ob_rsp_* directly)
+    reg [`ID_W-1:0]    p1_res_id;
+    reg [`PRICE_W-1:0] p1_res_price;
+    reg [`QTY_W-1:0]   p1_res_qty;
+    reg [`BIDX_W-1:0]  p1_res_idx;
+    reg [`QTY_W-1:0]   p1_inc_qty;
+    reg [`ID_W-1:0]    p1_inc_id;
+    reg                p1_inc_side;
+    reg                p1_inc_smaller;
+
+    
+    // Pipeline Stage 2 intermediate registers (Math and ID routing)
+    reg [`QTY_W-1:0]   p2_trade_qty;
+    reg [`PRICE_W-1:0] p2_trade_price;
+    reg [`ID_W-1:0]    p2_buy_id;
+    reg [`ID_W-1:0]    p2_sell_id;
+    reg [`BIDX_W-1:0]  p2_res_idx;
+    reg [`QTY_W-1:0]   p2_res_qty;
+    reg [`QTY_W-1:0]   p2_inc_qty;
+
+    
+    // Internal registers wired directly to output ports (resolves Synth 8-6014)
+    reg [`QTY_W-1:0]   r_trade_qty;
+    reg [`PRICE_W-1:0] r_trade_price;
+    reg [`ID_W-1:0]    r_buy_id;
+    reg [`ID_W-1:0]    r_sell_id;
+    reg [`BIDX_W-1:0]  r_upd_idx;
+    reg [`QTY_W-1:0]   r_upd_qty;
+    reg [`QTY_W-1:0]   r_new_rem;
+
+
 endmodule
