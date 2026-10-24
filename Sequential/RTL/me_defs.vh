@@ -9,3 +9,33 @@
 `ifndef BAUD_RATE
   `define BAUD_RATE    115_200
 `endif
+
+// Data widths
+
+`ifndef ID_W
+  `define ID_W    16
+`endif
+9
+`ifndef PRICE_W
+  `define PRICE_W 16
+`endif
+
+`ifndef QTY_W
+  `define QTY_W   16
+`endif
+
+`ifndef TS_W
+  `define TS_W    16
+`endif
+
+`ifndef CYC_W
+  `define CYC_W   32
+`endif
+
+`ifndef BOOK_DEPTH
+  `define BOOK_DEPTH 16
+`endif
+
+`ifndef FIFO_DEPTH
+  `define FIFO_DEPTH 16
+`endif
