@@ -73,3 +73,15 @@
 `define FR_TS_HI     (`ID_W + `PRICE_W + `QTY_W + `TS_W)
 `define FR_ARR_LO    (`ID_W + `PRICE_W + `QTY_W + `TS_W + 1)
 `define FR_ARR_HI    (`ID_W + `PRICE_W + `QTY_W + `TS_W + `CYC_W)
+
+// UART packet header bytes
+
+`define PKT_HEADER_RX     8'hAA   // host -> FPGA frame marker
+`define PKT_HEADER_TRADE  8'h55   // FPGA -> host trade packet
+`define PKT_HEADER_STATS  8'h66   // FPGA -> host stats packet
+`define PKT_HEADER_ERR    8'hEE   // FPGA -> host error packet
+
+
+// Packet type codes (host -> FPGA, byte 1)
+`define PKT_TYPE_SELL      8'h02
+`define PKT_TYPE_STATS_REQ 8'h03
