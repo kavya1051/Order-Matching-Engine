@@ -175,5 +175,218 @@ module matcher_seq (
     wire price_crosses = (inc_side_r == `SIDE_BUY)  ? (ob_rsp_price <= inc_price_r) :
                          (inc_side_r == `SIDE_SELL) ? (ob_rsp_price >= inc_price_r) : 1'b0;
 
+     // Main Sequential FSM
+
+    always @(posedge clk) begin
+        if (rst) begin
+            state           <= S_IDLE;
+            fifo_rd_en      <= 1'b0;
+            ec_start        <= 1'b0;
+            trade_latency   <= 16'd0;
+            order_accepted  <= 1'b0;
+            order_done      <= 1'b0;
+            trade_accepted  <= 1'b0;
+            err_valid       <= 1'b0;
+            err_code        <= 4'd0;
+            err_id          <= {`ID_W{1'b0}};
+            busy            <= 1'b0;
+
+            inc_side_r      <= 1'b0;
+            inc_id_r        <= {`ID_W{1'b0}};
+            inc_price_r     <= {`PRICE_W{1'b0}};
+            inc_remaining_r <= {`QTY_W{1'b0}};
+            inc_arrival_r   <= {`CYC_W{1'b0}};
+
+            p1_res_id       <= {`ID_W{1'b0}};
+            p1_res_price    <= {`PRICE_W{1'b0}};
+            p1_res_qty      <= {`QTY_W{1'b0}};
+            p1_res_idx      <= {`BIDX_W{1'b0}};
+            p1_inc_qty      <= {`QTY_W{1'b0}};
+            p1_inc_id       <= {`ID_W{1'b0}};
+            p1_inc_side     <= 1'b0;
+            p1_inc_smaller  <= 1'b0;
+
+            p2_trade_qty    <= {`QTY_W{1'b0}};
+            p2_trade_price  <= {`PRICE_W{1'b0}};
+            p2_buy_id       <= {`ID_W{1'b0}};
+            p2_sell_id      <= {`ID_W{1'b0}};
+            p2_res_idx      <= {`BIDX_W{1'b0}};
+            p2_res_qty      <= {`QTY_W{1'b0}};
+            p2_inc_qty      <= {`QTY_W{1'b0}};
+
+            r_trade_qty     <= {`QTY_W{1'b0}};
+            r_trade_price   <= {`PRICE_W{1'b0}};
+            r_buy_id        <= {`ID_W{1'b0}};
+            r_sell_id       <= {`ID_W{1'b0}};
+            r_upd_idx       <= {`BIDX_W{1'b0}};
+            r_upd_qty       <= {`QTY_W{1'b0}};
+            r_new_rem       <= {`QTY_W{1'b0}};
+        end else begin
+            // Default: clear single-cycle output pulses
+            order_accepted <= 1'b0;
+            order_done     <= 1'b0;
+            trade_accepted <= 1'b0;
+            err_valid      <= 1'b0;
+            err_code       <= 4'd0;
+            err_id         <= {`ID_W{1'b0}};
+            fifo_rd_en     <= 1'b0;
+            ec_start       <= 1'b0;
+
+            case (state)
+                
+                // S_IDLE: wait for pending order in FIFO
+                S_IDLE: begin
+                    busy <= 1'b0;
+                    if (!fifo_empty) begin
+                        state <= S_P0_POP;
+                    end
+                end
+
+                // S_P0_POP: consume order record from FWFT FIFO
+                S_P0_POP: begin
+                    fifo_rd_en      <= 1'b1;
+                    inc_side_r      <= fifo_rd_data[`FR_SIDE_BIT];
+                    inc_id_r        <= fifo_rd_data[`FR_ID_HI   : `FR_ID_LO   ];
+                    inc_price_r     <= fifo_rd_data[`FR_PRICE_HI: `FR_PRICE_LO];
+                    inc_remaining_r <= fifo_rd_data[`FR_QTY_HI  : `FR_QTY_LO  ];
+                    inc_arrival_r   <= fifo_rd_data[`FR_ARR_HI  : `FR_ARR_LO  ];
+                    order_accepted  <= 1'b1;
+                    busy            <= 1'b1;
+                    state           <= S_P1_FIND;
+                end
+
+                // S_P1_FIND: issue OP_FIND_BEST to opposite side of order book
+                S_P1_FIND: begin
+                    if (ob_cmd_ready) begin
+                        state <= S_P1_WAIT;
+                    end
+                end
+
+                // S_P1_WAIT: wait for order_book response; evaluate match
+                S_P1_WAIT: begin
+                    if (ob_rsp_valid) begin
+                        // Actively test ob_rsp_found, ob_rsp_qty, and crossing price
+                        if (ob_rsp_found && (ob_rsp_qty > {`QTY_W{1'b0}}) && price_crosses) begin
+                            // Pipeline Stage 1: Latch resting order inputs & compare quantities
+                            p1_res_id      <= ob_rsp_id;
+                            p1_res_price   <= ob_rsp_price;
+                            p1_res_qty     <= ob_rsp_qty;
+                            p1_res_idx     <= ob_rsp_idx;
+                            p1_inc_qty     <= inc_remaining_r;
+                            p1_inc_id      <= inc_id_r;
+                            p1_inc_side    <= inc_side_r;
+                            p1_inc_smaller <= (inc_remaining_r < ob_rsp_qty);
+                            ec_start       <= 1'b1;
+                            state          <= S_P2_PIPE1;
+                        end else begin
+                            // No eligible matching order in opposite book
+                            if (inc_remaining_r > {`QTY_W{1'b0}}) begin
+                                state <= S_INSERT;
+                            end else begin
+                                state <= S_DONE;
+                            end
+                        end
+                    end
+                end
+
+                // S_P2_PIPE1: Execution Pipeline Stage 1 -> Stage 2
+                // Computes the trade quantity and route IDs based on incoming order side
+                S_P2_PIPE1: begin
+                    ec_start       <= 1'b0;
+                    p2_trade_qty   <= p1_inc_smaller ? p1_inc_qty : p1_res_qty;
+                    p2_trade_price <= p1_res_price;
+                    p2_res_idx     <= p1_res_idx;
+                    p2_res_qty     <= p1_res_qty;
+                    p2_inc_qty     <= p1_inc_qty;
+
+                    if (p1_inc_side == `SIDE_BUY) begin
+                        p2_buy_id  <= p1_inc_id;
+                        p2_sell_id <= p1_res_id;
+                    end else begin
+                        p2_buy_id  <= p1_res_id;
+                        p2_sell_id <= p1_inc_id;
+                    end
+                    state <= S_P2_PIPE2;
+                end
+
+                // S_P2_PIPE2: Execution Pipeline Stage 2 -> Stage 3
+                // Compute remainder subtractions and register outputs
+                S_P2_PIPE2: begin
+                    r_trade_qty   <= p2_trade_qty;
+                    r_trade_price <= p2_trade_price;
+                    r_buy_id      <= p2_buy_id;
+                    r_sell_id     <= p2_sell_id;
+                    r_upd_idx     <= p2_res_idx;
+                    r_upd_qty     <= p2_res_qty - p2_trade_qty;
+                    r_new_rem     <= p2_inc_qty - p2_trade_qty;
+                    trade_latency <= sat_latency;
+                    state         <= S_P2_UPD;
+                end
+
+                // S_P2_UPD: issue OP_UPDATE to reduce/delete resting slot
+                S_P2_UPD: begin
+                    if (ob_cmd_ready) begin
+                        state <= S_P2_UPD_WAIT;
+                    end
+                end
+
+                // S_P2_UPD_WAIT: wait for book update completion
+                S_P2_UPD_WAIT: begin
+                    if (ob_rsp_valid) begin
+                        state <= S_P2_TRADE;
+                    end
+                end
+
+                // S_P2_TRADE: present trade to trade_output; stall on !trade_ready
+                S_P2_TRADE: begin
+                    if (trade_ready) begin
+                        trade_accepted <= 1'b1;
+                        state          <= S_P2_LOOP;
+                    end
+                end
+
+                // S_P2_LOOP: evaluate remainder; loop back or complete
+                S_P2_LOOP: begin
+                    inc_remaining_r <= r_new_rem;
+                    if (r_new_rem > {`QTY_W{1'b0}}) begin
+                        state <= S_P1_FIND;
+                    end else begin
+                        state <= S_DONE;
+                    end
+                end
+
+                // S_INSERT: insert remaining unfilled quantity on own side
+                S_INSERT: begin
+                    if (ob_cmd_ready) begin
+                        state <= S_INSERT_WAIT;
+                    end
+                end
+
+                // S_INSERT_WAIT: wait for order insertion; report full error if dropped
+                S_INSERT_WAIT: begin
+                    if (ob_rsp_valid) begin
+                        if (ob_rsp_full) begin
+                            err_valid <= 1'b1;
+                            err_code  <= `ERR_BOOK_FULL;
+                            err_id    <= inc_id_r;
+                        end
+                        state <= S_DONE;
+                    end
+                end
+
+                // S_DONE: pulse order_done; return to IDLE
+                S_DONE: begin
+                    order_done <= 1'b1;
+                    state      <= S_IDLE;
+                end
+
+                default: begin
+                    state <= S_IDLE;
+                    busy  <= 1'b0;
+                end
+            endcase
+        end
+    end
+
 
 endmodule
