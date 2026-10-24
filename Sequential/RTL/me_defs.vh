@@ -94,3 +94,9 @@
 `define ERR_FIFO_OVERFLOW  4'd5   // input FIFO overflow; order dropped
 `define ERR_BOOK_FULL      4'd6   // order book full; remainder dropped
 
+
+// Side encoding
+`define SIDE_BUY  1'b0
+`define SIDE_SELL 1'b1
+
+`endif // ME_DEFS_VH
