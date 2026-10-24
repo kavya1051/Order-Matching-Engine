@@ -39,3 +39,10 @@
 `ifndef FIFO_DEPTH
   `define FIFO_DEPTH 16
 `endif
+
+// Book-index width.
+// MUST be >= ceil(log2(BOOK_DEPTH)).  Default 4 is correct for BOOK_DEPTH in [9,16].
+
+`ifndef BIDX_W
+  `define BIDX_W 4
+`endif
