@@ -46,3 +46,30 @@
 `ifndef BIDX_W
   `define BIDX_W 4
 `endif
+
+// FIFO record layout (packed, MSB first)
+//
+// Bit layout (at default widths, total = 97 bits):
+//   [96:65]  arrival_cycle  (CYC_W  = 32 bits)
+//   [64:49]  order_ts       (TS_W   = 16 bits)
+//   [48:33]  order_qty      (QTY_W  = 16 bits)
+//   [32:17]  order_price    (PRICE_W = 16 bits)
+//   [16:1]   order_id       (ID_W   = 16 bits)
+//   [0]      order_side     (1 bit)
+//
+// Pack:  {arrival_cycle, order_ts, order_qty, order_price, order_id, order_side}
+
+`define FIFO_RECORD_W  (`CYC_W + `TS_W + `QTY_W + `PRICE_W + `ID_W + 1)
+
+// Field bit positions (inclusive, LSB-first numbering)
+`define FR_SIDE_BIT  0
+`define FR_ID_LO     1
+`define FR_ID_HI     (`ID_W)
+`define FR_PRICE_LO  (`ID_W + 1)
+`define FR_PRICE_HI  (`ID_W + `PRICE_W)
+`define FR_QTY_LO    (`ID_W + `PRICE_W + 1)
+`define FR_QTY_HI    (`ID_W + `PRICE_W + `QTY_W)
+`define FR_TS_LO     (`ID_W + `PRICE_W + `QTY_W + 1)
+`define FR_TS_HI     (`ID_W + `PRICE_W + `QTY_W + `TS_W)
+`define FR_ARR_LO    (`ID_W + `PRICE_W + `QTY_W + `TS_W + 1)
+`define FR_ARR_HI    (`ID_W + `PRICE_W + `QTY_W + `TS_W + `CYC_W)
