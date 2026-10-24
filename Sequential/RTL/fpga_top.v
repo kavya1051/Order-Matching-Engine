@@ -176,5 +176,47 @@ module fpga_top (
         .buy_full  (buy_full),
         .sell_full (sell_full)
     );
-  
+
+  // 7.  exec_commit
+    wire              ec_start;
+    wire              ec_done;
+    wire [`QTY_W-1:0] ec_trade_qty;
+    wire [`QTY_W-1:0] ec_new_inc_rem;
+    wire [`ID_W-1:0]  ec_trade_buy_id;
+    wire [`ID_W-1:0]  ec_trade_sell_id;
+    wire [`PRICE_W-1:0] ec_trade_price;
+    wire [`BIDX_W-1:0] ec_upd_idx;
+    wire [`QTY_W-1:0] ec_upd_qty;
+
+    // exec_commit inputs driven by matcher (via wires below)
+    wire              ec_inc_side;
+    wire [`ID_W-1:0]  ec_inc_id;
+    wire [`QTY_W-1:0] ec_inc_remaining;
+    wire [`BIDX_W-1:0] ec_res_idx;
+    wire [`ID_W-1:0]  ec_res_id;
+    wire [`PRICE_W-1:0] ec_res_price;
+    wire [`QTY_W-1:0] ec_res_qty;
+
+    exec_commit u_exec_commit (
+        .clk              (clk),
+        .rst              (rst),
+        .start            (ec_start),
+        .inc_side         (ec_inc_side),
+        .inc_id           (ec_inc_id),
+        .inc_remaining    (ec_inc_remaining),
+        .res_idx          (ec_res_idx),
+        .res_id           (ec_res_id),
+        .res_price        (ec_res_price),
+        .res_qty          (ec_res_qty),
+        .done             (ec_done),
+        .trade_qty        (ec_trade_qty),
+        .new_inc_remaining(ec_new_inc_rem),
+        .new_res_qty      (),
+        .trade_buy_id     (ec_trade_buy_id),
+        .trade_sell_id    (ec_trade_sell_id),
+        .trade_price      (ec_trade_price),
+        .upd_idx          (ec_upd_idx),
+        .upd_qty          (ec_upd_qty)
+    );
+        
 endmodule
