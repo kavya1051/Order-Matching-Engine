@@ -151,4 +151,80 @@ module trade_output (
             ls_active     <= 32'd0;
         end else begin
 
+            // Accept incoming sources (always, regardless of TX state)
+
+            // Error buffer: capture if empty; drop silently if occupied
+            if (err_valid && !err_buf_valid) begin
+                err_buf_valid <= 1'b1;
+                err_buf_code  <= err_code;
+                err_buf_id    <= err_id;
+            end
+
+            // Stats: mark pending (idempotent)
+            if (stats_req) begin
+                stats_pending <= 1'b1;
+            end
+
+            // Serialisation FSM
+            if (pkt_type_r == PKT_NONE) begin
+                // Idle: select next packet by priority
+                tx_valid <= 1'b0;
+
+                if (trade_valid && trade_ready) begin
+                    // Capture TRADE fields and start immediately
+                    lt_buy_id     <= trade_buy_id;
+                    lt_sell_id    <= trade_sell_id;
+                    lt_price      <= trade_price;
+                    lt_qty        <= trade_qty;
+                    lt_latency    <= trade_latency;
+                    pkt_type_r    <= PKT_TRADE;
+                    byte_idx      <= 4'd0;
+                    chk_acc       <= 8'd0;
+                    trade_ready   <= 1'b0;
+                end else if (err_buf_valid) begin
+                    pkt_type_r  <= PKT_ERR;
+                    byte_idx    <= 4'd0;
+                    chk_acc     <= 8'd0;
+                    trade_ready <= 1'b0;
+                end else if (stats_pending) begin
+                    pkt_type_r    <= PKT_STATS;
+                    byte_idx      <= 4'd0;
+                    chk_acc       <= 8'd0;
+                    stats_pending <= 1'b0;
+                    trade_ready   <= 1'b0;
+                    ls_orders     <= snap_orders;
+                    ls_trades     <= snap_trades;
+                    ls_active     <= snap_active;
+                end
+
+            end else begin
+                // Actively serialising a packet
+                if (!tx_valid) begin
+                    // Load next byte into TX
+                    tx_valid <= 1'b1;
+                    tx_data  <= cur_byte;
+                end else if (tx_ready) begin
+                    // Current byte accepted by uart_tx
+                    if (byte_idx == last_byte) begin
+                        // Packet complete
+                        tx_valid      <= 1'b0;
+                        pkt_type_r    <= PKT_NONE;
+                        trade_ready   <= 1'b1;
+                        // Clear consumed sources
+                        if (pkt_type_r == PKT_ERR) begin
+                            err_buf_valid <= 1'b0;
+                        end
+                    end else begin
+                        tx_valid <= 1'b0;   // de-assert briefly to reload next byte
+                        byte_idx <= byte_idx + 4'd1;
+                        // Accumulate checksum for byte being sent (bytes 1..last-1)
+                        if (byte_idx >= 4'd1) begin
+                            chk_acc <= chk_acc ^ cur_byte;
+                        end
+                    end
+                end
+            end
+        end
+    end
+
 endmodule
