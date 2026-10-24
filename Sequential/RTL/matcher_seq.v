@@ -132,5 +132,35 @@ module matcher_seq (
                           (state == S_P2_UPD)  ||
                           (state == S_INSERT);
 
+    always @(*) begin
+        ob_cmd_op    = 2'd0;
+        ob_cmd_side  = 1'b0;
+        ob_cmd_idx   = {`BIDX_W{1'b0}};
+        ob_cmd_id    = {`ID_W{1'b0}};
+        ob_cmd_price = {`PRICE_W{1'b0}};
+        ob_cmd_qty   = {`QTY_W{1'b0}};
+
+        case (state)
+            S_P1_FIND: begin
+                ob_cmd_op   = `OP_FIND_BEST;
+                ob_cmd_side = opp_side;
+            end
+            S_P2_UPD: begin
+                ob_cmd_op   = `OP_UPDATE;
+                ob_cmd_side = opp_side;
+                ob_cmd_idx  = r_upd_idx;
+                ob_cmd_qty  = r_upd_qty;
+            end
+            S_INSERT: begin
+                ob_cmd_op    = `OP_INSERT;
+                ob_cmd_side  = inc_side_r;
+                ob_cmd_id    = inc_id_r;
+                ob_cmd_price = inc_price_r;
+                ob_cmd_qty   = inc_remaining_r;
+            end
+            default: ;
+        endcase
+    end
+
 
 endmodule
