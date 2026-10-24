@@ -33,4 +33,83 @@ module uart_rx (
     reg [19:0] cnt;
     reg  [2:0] bit_idx;
     reg  [7:0] shift_reg;
+
+    always @(posedge clk) begin
+        if (rst) begin
+            state     <= S_IDLE;
+            cnt       <= 20'd0;
+            bit_idx   <= 3'd0;
+            shift_reg <= 8'd0;
+            data      <= 8'd0;
+            valid     <= 1'b0;
+            frame_err <= 1'b0;
+        end else begin
+            // Default: pulse outputs are 0
+            valid     <= 1'b0;
+            frame_err <= 1'b0;
+
+            case (state)
+                // Wait for falling edge (start bit)
+                S_IDLE: begin
+                    if (!rx_ff2) begin
+                        state <= S_START;
+                        cnt   <= 20'd0;
+                    end
+                end
+
+                // Count to mid-point of start bit to verify it is still low
+                S_START: begin
+                    if (cnt == BAUD_HALF[19:0] - 20'd1) begin
+                        if (rx_ff2) begin
+                            // False start (noise); return to idle
+                            state <= S_IDLE;
+                        end else begin
+                            state   <= S_DATA;
+                            bit_idx <= 3'd0;
+                            cnt     <= 20'd0;
+                        end
+                    end else begin
+                        cnt <= cnt + 20'd1;
+                    end
+                end
+
+                // Receive 8 data bits, LSB first, sample at mid-bit
+                S_DATA: begin
+                    if (cnt == BAUD_HALF[19:0]) begin
+                        // Sample at mid-bit
+                        shift_reg[bit_idx] <= rx_ff2;
+                    end
+                    if (cnt == BAUD_DIV[19:0] - 20'd1) begin
+                        cnt <= 20'd0;
+                        if (bit_idx == 3'd7) begin
+                            state <= S_STOP;
+                        end else begin
+                            bit_idx <= bit_idx + 3'd1;
+                        end
+                    end else begin
+                        cnt <= cnt + 20'd1;
+                    end
+                end
+
+                // Sample stop bit at mid-point; go idle regardless
+                S_STOP: begin
+                    if (cnt == BAUD_HALF[19:0]) begin
+                        if (rx_ff2) begin
+                            valid <= 1'b1;
+                            data  <= shift_reg;
+                        end else begin
+                            frame_err <= 1'b1;
+                        end
+                        state <= S_IDLE;
+                        cnt   <= 20'd0;
+                    end else begin
+                        cnt <= cnt + 20'd1;
+                    end
+                end
+
+                default: state <= S_IDLE;
+            endcase
+        end
+    end
+
 endmodule
