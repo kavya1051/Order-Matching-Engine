@@ -64,7 +64,7 @@ module fpga_top (
         .max_latency     (),
         .total_latency   ()
     );
-    
+
   // 4.  Order parser  
     wire              order_side;
     wire [`ID_W-1:0]  order_id;
@@ -98,5 +98,34 @@ module fpga_top (
 
     // stats_req -> snapshot
     assign perf_snapshot = stats_req;
-    
+
+    // 5.  Input FIFO 
+    wire [`FIFO_RECORD_W-1:0] fifo_wr_data;
+    wire                      fifo_full;
+    wire                      fifo_overflow;
+    wire                      fifo_rd_en;
+    wire [`FIFO_RECORD_W-1:0] fifo_rd_data;
+    wire                      fifo_empty;
+
+    // Pack the FIFO record
+    assign fifo_wr_data = {order_arrival, order_ts, order_qty,
+                           order_price, order_id, order_side};
+
+    sync_fifo #(
+        .WIDTH (`FIFO_RECORD_W),
+        .DEPTH (`FIFO_DEPTH),
+        .ADDR_W(4)
+    ) u_sync_fifo (
+        .clk     (clk),
+        .rst     (rst),
+        .wr_en   (order_valid),
+        .wr_data (fifo_wr_data),
+        .full    (fifo_full),
+        .rd_en   (fifo_rd_en),
+        .rd_data (fifo_rd_data),
+        .empty   (fifo_empty),
+        .count   (),
+        .overflow(fifo_overflow)
+    );
+      
 endmodule
