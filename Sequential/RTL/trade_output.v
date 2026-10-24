@@ -63,4 +63,63 @@ module trade_output (
     reg [3:0]  byte_idx;       // 0 = header, counting up to N-1
     reg [7:0]  chk_acc;        // running XOR accumulator (bytes 1..N-1)
 
+      // Byte selection: combinational MUX based on pkt_type_r and byte_idx
+    reg [7:0] cur_byte;
+
+    always @(*) begin
+        cur_byte = 8'd0;
+        case (pkt_type_r)
+            PKT_TRADE: begin
+                case (byte_idx)
+                    4'd0:  cur_byte = `PKT_HEADER_TRADE;
+                    4'd1:  cur_byte = lt_buy_id[`ID_W-1:8];
+                    4'd2:  cur_byte = lt_buy_id[7:0];
+                    4'd3:  cur_byte = lt_sell_id[`ID_W-1:8];
+                    4'd4:  cur_byte = lt_sell_id[7:0];
+                    4'd5:  cur_byte = lt_price[`PRICE_W-1:8];
+                    4'd6:  cur_byte = lt_price[7:0];
+                    4'd7:  cur_byte = lt_qty[`QTY_W-1:8];
+                    4'd8:  cur_byte = lt_qty[7:0];
+                    4'd9:  cur_byte = lt_latency[15:8];
+                    4'd10: cur_byte = lt_latency[7:0];
+                    4'd11: cur_byte = chk_acc;   // XOR of bytes 1..10 (sent after)
+                    default: cur_byte = 8'd0;
+                endcase
+            end
+
+            PKT_ERR: begin
+                case (byte_idx)
+                    4'd0:  cur_byte = `PKT_HEADER_ERR;
+                    4'd1:  cur_byte = {4'd0, err_buf_code};
+                    4'd2:  cur_byte = err_buf_id[`ID_W-1:8];
+                    4'd3:  cur_byte = err_buf_id[7:0];
+                    4'd4:  cur_byte = chk_acc;   // XOR of bytes 1..3
+                    default: cur_byte = 8'd0;
+                endcase
+            end
+
+            PKT_STATS: begin
+                case (byte_idx)
+                    4'd0:  cur_byte = `PKT_HEADER_STATS;
+                    4'd1:  cur_byte = ls_orders[31:24];
+                    4'd2:  cur_byte = ls_orders[23:16];
+                    4'd3:  cur_byte = ls_orders[15:8];
+                    4'd4:  cur_byte = ls_orders[7:0];
+                    4'd5:  cur_byte = ls_trades[31:24];
+                    4'd6:  cur_byte = ls_trades[23:16];
+                    4'd7:  cur_byte = ls_trades[15:8];
+                    4'd8:  cur_byte = ls_trades[7:0];
+                    4'd9:  cur_byte = ls_active[31:24];
+                    4'd10: cur_byte = ls_active[23:16];
+                    4'd11: cur_byte = ls_active[15:8];
+                    4'd12: cur_byte = ls_active[7:0];
+                    4'd13: cur_byte = chk_acc;   // XOR of bytes 1..12
+                    default: cur_byte = 8'd0;
+                endcase
+            end
+
+            default: cur_byte = 8'd0;
+        endcase
+    end
+
 endmodule
