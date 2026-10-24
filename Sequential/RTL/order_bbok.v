@@ -32,4 +32,37 @@ module order_book (
     output wire                  sell_full
 );
 
+// BUY side storage
+
+    reg                  buy_valid [`BOOK_DEPTH-1:0];
+    reg [`ID_W-1:0]      buy_id    [`BOOK_DEPTH-1:0];
+    reg [`PRICE_W-1:0]   buy_price [`BOOK_DEPTH-1:0];
+    reg [`QTY_W-1:0]     buy_qty   [`BOOK_DEPTH-1:0];
+    reg [31:0]           buy_seq   [`BOOK_DEPTH-1:0];
+
+// SELL side storage
+
+    reg                  sell_valid [`BOOK_DEPTH-1:0];
+    reg [`ID_W-1:0]      sell_id    [`BOOK_DEPTH-1:0];
+    reg [`PRICE_W-1:0]   sell_price [`BOOK_DEPTH-1:0];
+    reg [`QTY_W-1:0]     sell_qty   [`BOOK_DEPTH-1:0];
+    reg [31:0]           sell_seq   [`BOOK_DEPTH-1:0];
+
+// Sequence counter (incremented on every successful INSERT)
+
+    reg [31:0] seq_counter;
+
+// Order counts
+
+    reg [`BIDX_W:0] buy_count_r;
+    reg [`BIDX_W:0] sell_count_r;
+
+    assign buy_count  = buy_count_r;
+    assign sell_count = sell_count_r;
+    assign buy_empty  = (buy_count_r  == {(`BIDX_W+1){1'b0}});
+    assign sell_empty = (sell_count_r == {(`BIDX_W+1){1'b0}});
+    assign buy_full   = (buy_count_r  == `BOOK_DEPTH);
+    assign sell_full  = (sell_count_r == `BOOK_DEPTH);
+
+
 endmodule
