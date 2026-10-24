@@ -85,3 +85,12 @@
 // Packet type codes (host -> FPGA, byte 1)
 `define PKT_TYPE_SELL      8'h02
 `define PKT_TYPE_STATS_REQ 8'h03
+
+// Error codes
+`define ERR_BAD_CHECKSUM   4'd1   // XOR mismatch
+`define ERR_INVALID_TYPE   4'd2   // type byte not 01 / 02 / 03
+`define ERR_ZERO_PQ        4'd3   // zero price or zero quantity
+`define ERR_TIMEOUT        4'd4   // inter-byte timeout; parser resynced
+`define ERR_FIFO_OVERFLOW  4'd5   // input FIFO overflow; order dropped
+`define ERR_BOOK_FULL      4'd6   // order book full; remainder dropped
+
