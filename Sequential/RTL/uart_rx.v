@@ -22,5 +22,15 @@ module uart_rx (
             rx_ff2 <= rx_ff1;
         end
     end
-    
+
+    localparam S_IDLE  = 2'd0;
+    localparam S_START = 2'd1;
+    localparam S_DATA  = 2'd2;
+    localparam S_STOP  = 2'd3;
+
+    reg [1:0] state;
+
+    reg [19:0] cnt;
+    reg  [2:0] bit_idx;
+    reg  [7:0] shift_reg;
 endmodule
