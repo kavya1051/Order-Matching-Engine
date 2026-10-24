@@ -219,6 +219,7 @@ module fpga_top (
         .upd_qty          (ec_upd_qty)
     );
 
+// 8.  Matcher (drives order_book, exec_commit, trade_output)   
     wire              trade_valid;
     wire              trade_ready;
     wire [`ID_W-1:0]  trade_buy_id;
