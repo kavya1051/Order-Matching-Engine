@@ -128,4 +128,53 @@ module fpga_top (
         .overflow(fifo_overflow)
     );
       
+    // 6.  Order book  
+    wire              ob_cmd_valid;
+    wire              ob_cmd_ready;
+    wire [1:0]        ob_cmd_op;
+    wire              ob_cmd_side;
+    wire [`BIDX_W-1:0] ob_cmd_idx;
+    wire [`ID_W-1:0]  ob_cmd_id;
+    wire [`PRICE_W-1:0] ob_cmd_price;
+    wire [`QTY_W-1:0] ob_cmd_qty;
+    wire              ob_rsp_valid;
+    wire              ob_rsp_found;
+    wire              ob_rsp_full;
+    wire [`BIDX_W-1:0] ob_rsp_idx;
+    wire [`ID_W-1:0]  ob_rsp_id;
+    wire [`PRICE_W-1:0] ob_rsp_price;
+    wire [`QTY_W-1:0] ob_rsp_qty;
+    wire [`BIDX_W:0]  buy_count;
+    wire [`BIDX_W:0]  sell_count;
+    wire              buy_empty;
+    wire              sell_empty;
+    wire              buy_full;
+    wire              sell_full;
+
+    order_book u_order_book (
+        .clk       (clk),
+        .rst       (rst),
+        .cmd_valid (ob_cmd_valid),
+        .cmd_ready (ob_cmd_ready),
+        .cmd_op    (ob_cmd_op),
+        .cmd_side  (ob_cmd_side),
+        .cmd_idx   (ob_cmd_idx),
+        .cmd_id    (ob_cmd_id),
+        .cmd_price (ob_cmd_price),
+        .cmd_qty   (ob_cmd_qty),
+        .rsp_valid (ob_rsp_valid),
+        .rsp_found (ob_rsp_found),
+        .rsp_full  (ob_rsp_full),
+        .rsp_idx   (ob_rsp_idx),
+        .rsp_id    (ob_rsp_id),
+        .rsp_price (ob_rsp_price),
+        .rsp_qty   (ob_rsp_qty),
+        .buy_count (buy_count),
+        .sell_count(sell_count),
+        .buy_empty (buy_empty),
+        .sell_empty(sell_empty),
+        .buy_full  (buy_full),
+        .sell_full (sell_full)
+    );
+  
 endmodule
