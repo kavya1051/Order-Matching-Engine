@@ -162,5 +162,18 @@ module matcher_seq (
         endcase
     end
 
+    // Robust hardware latency calculation with underflow protection
+
+    wire [`CYC_W-1:0] raw_latency = (cycle_cnt >= inc_arrival_r) ?
+                                    (cycle_cnt - inc_arrival_r) :
+                                    cycle_cnt;
+    wire [15:0] sat_latency =
+        (raw_latency[`CYC_W-1:16] != {(`CYC_W-16){1'b0}}) ?
+        16'hFFFF : raw_latency[15:0];
+
+    // Price crossing eligibility helper
+    wire price_crosses = (inc_side_r == `SIDE_BUY)  ? (ob_rsp_price <= inc_price_r) :
+                         (inc_side_r == `SIDE_SELL) ? (ob_rsp_price >= inc_price_r) : 1'b0;
+
 
 endmodule
