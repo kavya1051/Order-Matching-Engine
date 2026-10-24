@@ -122,4 +122,10 @@ module trade_output (
         endcase
     end
 
+      // Last byte index per packet type
+    wire [3:0] last_byte =
+        (pkt_type_r == PKT_TRADE) ? 4'd11 :
+        (pkt_type_r == PKT_ERR)   ? 4'd4  :
+        (pkt_type_r == PKT_STATS) ? 4'd13 : 4'd0;
+
 endmodule
