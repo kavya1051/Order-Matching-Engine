@@ -119,5 +119,18 @@ module matcher_seq (
     reg [`QTY_W-1:0]   r_upd_qty;
     reg [`QTY_W-1:0]   r_new_rem;
 
+    // Direct wiring to module output ports
+    assign trade_buy_id  = r_buy_id;
+    assign trade_sell_id = r_sell_id;
+    assign trade_price   = r_trade_price;
+    assign trade_qty     = r_trade_qty;
+    assign trade_valid   = (state == S_P2_TRADE);
+
+    // ob_cmd: combinational command bus asserted during command states
+
+    assign ob_cmd_valid = (state == S_P1_FIND) ||
+                          (state == S_P2_UPD)  ||
+                          (state == S_INSERT);
+
 
 endmodule
