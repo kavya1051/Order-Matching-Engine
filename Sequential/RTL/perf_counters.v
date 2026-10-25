@@ -36,5 +36,18 @@ module perf_counters (
     output reg  [31:0]       total_latency
 );
 
+    // Hardware cycle / latency counter
+    reg [`CYC_W-1:0] cycle_cnt_r;
+    assign cycle_cnt = cycle_cnt_r;
+
+    // Live counters
+    reg [31:0] orders_r;
+    reg [31:0] trades_r;
+    assign live_orders = orders_r;
+    assign live_trades = trades_r;
+
+    // active_cycles: clocks between first order_accepted and latest order_done.
+    reg [31:0] active_cycles_r;
+    reg        active_running;
 
 endmodule
