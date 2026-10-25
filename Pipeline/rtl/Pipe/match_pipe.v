@@ -367,6 +367,34 @@ module match_pipe #(
                     order_done <= 1'b1;
                 end
             end
+
+            
+            // P2 -> P3 Advance
+            if (!stall_p2) begin
+                if (p2_valid) begin
+                    p3_valid       <= 1'b1;
+                    p3_is_match    <= p2_is_match;
+                    p3_side        <= p2_side;
+                    p3_id          <= p2_id;
+                    p3_price       <= p2_price;
+                    p3_arrival     <= p2_arrival;
+                    p2_valid       <= 1'b0;
+
+                    if (p2_is_match) begin
+                        p3_trade_qty   <= calc_trade_qty;
+                        p3_new_rem     <= calc_new_rem;
+                        p3_new_res     <= calc_new_res;
+                        p3_trade_price <= p2_res_price;
+                        p3_buy_id      <= (p2_side == `SIDE_BUY) ? p2_id     : p2_res_id;
+                        p3_sell_id     <= (p2_side == `SIDE_BUY) ? p2_res_id : p2_id;
+                    end else begin
+                        p3_trade_qty   <= {QTY_W{1'b0}};
+                        p3_new_rem     <= p2_rem_qty;
+                        p3_new_res     <= {QTY_W{1'b0}};
+                    end
+                end
+            end
+
         end
     end
 endmodule
