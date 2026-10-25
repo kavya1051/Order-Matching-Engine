@@ -58,4 +58,25 @@ module book_side_sorted #(
     assign head_price = slot_price[0];
     assign head_qty   = slot_qty[0];
 
+    // Compute insertion position combinationally across all slots
+    // Equal-or-better condition:
+    //   BUY  (SIDE=0): price >= ins_price
+    //   SELL (SIDE=1): price <= ins_price
+    reg [COUNT_W-1:0] ins_idx;
+    integer c_idx;
+    always @(*) begin
+        ins_idx = {COUNT_W{1'b0}};
+        for (c_idx = 0; c_idx < DEPTH; c_idx = c_idx + 1) begin
+            if (c_idx < count_r) begin
+                if (SIDE == 0) begin
+                    if (slot_price[c_idx] >= ins_price)
+                        ins_idx = ins_idx + 1'b1;
+                end else begin
+                    if (slot_price[c_idx] <= ins_price)
+                        ins_idx = ins_idx + 1'b1;
+                end
+            end
+        end
+    end
+
 endmodule
