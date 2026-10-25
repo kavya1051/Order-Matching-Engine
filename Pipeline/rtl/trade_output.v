@@ -114,4 +114,45 @@ module trade_output (
     wire [3:0]       current_err_code = err_fifo_rd_data[19:16];
     wire [`ID_W-1:0] current_err_id   = err_fifo_rd_data[15:0];
 
+     // Latched packet fields
+    reg        stats_pending;
+    reg        stats_ext_pending;
+
+    reg [`ID_W-1:0]    lt_buy_id;
+    reg [`ID_W-1:0]    lt_sell_id;
+    reg [`PRICE_W-1:0] lt_price;
+    reg [`QTY_W-1:0]   lt_qty;
+    reg [15:0]         lt_latency;
+
+    reg [3:0]          lt_err_code;
+    reg [`ID_W-1:0]    lt_err_id;
+
+    reg [31:0]         ls_orders;
+    reg [31:0]         ls_trades;
+    reg [31:0]         ls_active;
+
+    reg [15:0]         ls_min_lat;
+    reg [15:0]         ls_max_lat;
+    reg [31:0]         ls_sum_lat;
+    reg [15:0]         ls_hwm;
+    reg [15:0]         ls_ovf;
+    reg [15:0]         ls_drop;
+
+    // Serialisation packet types
+    localparam PKT_NONE      = 3'd0;
+    localparam PKT_TRADE     = 3'd1;
+    localparam PKT_ERR       = 3'd2;
+    localparam PKT_STATS     = 3'd3;
+    localparam PKT_STATS_EXT = 3'd4;
+
+    reg [2:0]  pkt_type_r;
+    reg [4:0]  byte_idx;
+    reg [7:0]  chk_acc;
+
+    wire [4:0] last_byte =
+        (pkt_type_r == PKT_TRADE)     ? 5'd11 :
+        (pkt_type_r == PKT_ERR)       ? 5'd4  :
+        (pkt_type_r == PKT_STATS)     ? 5'd13 :
+        (pkt_type_r == PKT_STATS_EXT) ? 5'd15 : 5'd0;
+
 endmodule
