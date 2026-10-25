@@ -61,4 +61,80 @@ module bench_gen #(
     wire [15:0] price_offset = {13'd0, lfsr[7:5]};
     wire [15:0] calc_price = (current_span == 0) ? MID_PRICE : (MID_PRICE - current_span + price_offset);
 
+    always @(posedge clk) begin
+        if (rst) begin
+            state                <= S_IDLE;
+            lfsr                 <= 16'hACE1;
+            total_orders         <= 16'd0;
+            injected_count       <= 16'd0;
+            current_span         <= 16'd0;
+            idle_wait_cnt        <= 4'd0;
+            fifo_wr_en           <= 1'b0;
+            ord_side             <= 1'b0;
+            ord_id               <= {ID_W{1'b0}};
+            ord_price            <= {PRICE_W{1'b0}};
+            ord_qty              <= {QTY_W{1'b0}};
+            ord_ts               <= {TS_W{1'b0}};
+            ord_arrival_cycle    <= {CYC_W{1'b0}};
+            bench_running        <= 1'b0;
+            bench_done_stats_req <= 1'b0;
+        end else begin
+            bench_done_stats_req <= 1'b0;
+
+            case (state)
+                S_IDLE: begin
+                    fifo_wr_en <= 1'b0;
+                    if (start) begin
+                        total_orders   <= count;
+                        injected_count <= 16'd0;
+                        current_span   <= span;
+                        lfsr           <= (seed == 16'd0) ? 16'hACE1 : seed;
+                        bench_running  <= 1'b1;
+                        state          <= S_INJECT;
+                    end else begin
+                        bench_running  <= 1'b0;
+                    end
+                end
+
+                S_INJECT: begin
+                    if (!fifo_full && (injected_count < total_orders)) begin
+                        fifo_wr_en        <= 1'b1;
+                        ord_side          <= calc_side;
+                        ord_id            <= injected_count + 16'd1;
+                        ord_price         <= (calc_price == 0) ? 16'd1 : calc_price;
+                        ord_qty           <= calc_qty;
+                        ord_ts            <= 16'd0;
+                        ord_arrival_cycle <= cycle_cnt;
+                        lfsr              <= lfsr_next;
+                        injected_count    <= injected_count + 16'd1;
+
+                        if (injected_count + 16'd1 == total_orders) begin
+                            state <= S_WAIT_DRAIN;
+                        end
+                    end else begin
+                        fifo_wr_en <= 1'b0;
+                    end
+                end
+
+                S_WAIT_DRAIN: begin
+                    fifo_wr_en <= 1'b0;
+                    // Wait until FIFO is completely empty and matching engine is idle for at least 8 cycles
+                    if (fifo_empty && !engine_busy) begin
+                        if (idle_wait_cnt == 4'd8) begin
+                            idle_wait_cnt        <= 4'd0;
+                            bench_done_stats_req <= 1'b1;
+                            bench_running        <= 1'b0;
+                            state                <= S_IDLE;
+                        end else begin
+                            idle_wait_cnt <= idle_wait_cnt + 1'b1;
+                        end
+                    end else begin
+                        idle_wait_cnt <= 4'd0;
+                    end
+                end
+
+                default: state <= S_IDLE;
+            endcase
+        end
+    end
 endmodule
