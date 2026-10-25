@@ -272,6 +272,64 @@ module trade_output (
             if (bench_running) begin
                 trade_ready <= 1'b1;
             end
+
+             // Main TX Serialisation FSM
+            if (pkt_type_r == PKT_NONE) begin
+                if (!bench_running && trade_valid) begin
+                    // Priority 1: Trade
+                    pkt_type_r  <= PKT_TRADE;
+                    lt_buy_id   <= trade_buy_id;
+                    lt_sell_id  <= trade_sell_id;
+                    lt_price    <= trade_price;
+                    lt_qty      <= trade_qty;
+                    lt_latency  <= trade_latency;
+                    trade_ready <= 1'b0;
+                    byte_idx    <= 5'd0;
+                    chk_acc     <= 8'd0;
+                    tx_valid    <= 1'b1;
+                    tx_data     <= `PKT_HEADER_TRADE;
+                end else if (!err_fifo_empty) begin
+                    // Priority 2: Error
+                    pkt_type_r     <= PKT_ERR;
+                    lt_err_code    <= current_err_code;
+                    lt_err_id      <= current_err_id;
+                    err_fifo_rd_en <= 1'b1;
+                    trade_ready    <= 1'b0;
+                    byte_idx       <= 5'd0;
+                    chk_acc        <= 8'd0;
+                    tx_valid       <= 1'b1;
+                    tx_data        <= `PKT_HEADER_ERR;
+                end else if (stats_pending) begin
+                    // Priority 3: Stats (latches stable snap_* from perf_counters)
+                    pkt_type_r    <= PKT_STATS;
+                    stats_pending <= 1'b0;
+                    ls_orders     <= snap_orders;
+                    ls_trades     <= snap_trades;
+                    ls_active     <= snap_active;
+                    ls_min_lat    <= snap_min_latency;
+                    ls_max_lat    <= snap_max_latency;
+                    ls_sum_lat    <= snap_sum_latency;
+                    ls_hwm        <= snap_fifo_hwm;
+                    ls_ovf        <= snap_overflow_cnt;
+                    ls_drop       <= snap_dropped_errors;
+                    trade_ready   <= 1'b0;
+                    byte_idx      <= 5'd0;
+                    chk_acc       <= 8'd0;
+                    tx_valid      <= 1'b1;
+                    tx_data       <= `PKT_HEADER_STATS;
+                end else if (stats_ext_pending) begin
+                    // Priority 4: Extended Stats
+                    pkt_type_r        <= PKT_STATS_EXT;
+                    stats_ext_pending <= 1'b0;
+                    trade_ready       <= 1'b0;
+                    byte_idx          <= 5'd0;
+                    chk_acc           <= 8'd0;
+                    tx_valid          <= 1'b1;
+                    tx_data           <= `PKT_HEADER_STATS_EXT;
+                end else begin
+                    trade_ready <= 1'b1;
+                    tx_valid    <= 1'b0;
+                end
         end
 
      end
