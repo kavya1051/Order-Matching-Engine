@@ -260,6 +260,18 @@ module trade_output (
             ls_hwm            <= 16'd0;
             ls_ovf            <= 16'd0;
             ls_drop           <= 16'd0;
+        end else begin
+            err_fifo_rd_en <= 1'b0;
+
+            if (stats_req) begin
+                stats_pending     <= 1'b1;
+                stats_ext_pending <= 1'b1;
+            end
+
+            // Trade consumption: discard if benchmark running
+            if (bench_running) begin
+                trade_ready <= 1'b1;
+            end
         end
 
      end
