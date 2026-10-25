@@ -172,6 +172,17 @@ module book_side_sorted #(
         end
     end
 
-    
+    // Synthesis translate off: verify mutual exclusion of operations
+    // synthesis translate_off
+    always @(posedge clk) begin
+        if (!rst) begin
+            if ((ins_valid + pop_valid + upd_valid) > 1) begin
+                $display("ASSERTION FAILED in %m: Simultaneous ops asserted! ins=%b pop=%b upd=%b",
+                         ins_valid, pop_valid, upd_valid);
+                $finish;
+            end
+        end
+    end
+    // synthesis translate_on
 
 endmodule
