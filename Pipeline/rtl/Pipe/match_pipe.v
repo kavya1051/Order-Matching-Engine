@@ -436,6 +436,20 @@ module match_pipe #(
             end
 
             
+            // FIFO -> P0 Read
+            
+            if (fifo_rd_en) begin
+                p0_valid       <= 1'b1;
+                order_accepted <= 1'b1;
+                // Unpack FIFO record
+                p0_side    <= fifo_rd_data[`FR_SIDE_BIT];
+                p0_id      <= fifo_rd_data[`FR_ID_HI:`FR_ID_LO];
+                p0_price   <= fifo_rd_data[`FR_PRICE_HI:`FR_PRICE_LO];
+                p0_qty     <= fifo_rd_data[`FR_QTY_HI:`FR_QTY_LO];
+                p0_ts      <= fifo_rd_data[`FR_TS_HI:`FR_TS_LO];
+                p0_arrival <= fifo_rd_data[`FR_ARR_HI:`FR_ARR_LO];
+            end 
+                       
         end
     end
 endmodule
