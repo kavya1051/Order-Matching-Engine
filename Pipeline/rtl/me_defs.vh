@@ -83,10 +83,27 @@
 `define PKT_HEADER_STATS_EXT 8'h67   // FPGA -> host extended stats packet
 `define PKT_HEADER_ERR       8'hEE   // FPGA -> host error packet
  
-// ---------------------------------------------------------------------------
 // Packet type codes (host -> FPGA, byte 1)
-// ---------------------------------------------------------------------------
 `define PKT_TYPE_BUY         8'h01
 `define PKT_TYPE_SELL        8'h02
 `define PKT_TYPE_STATS_REQ   8'h03
 `define PKT_TYPE_BENCH_START 8'h04
+
+// Error codes
+`define ERR_BAD_CHECKSUM   4'd1   // XOR mismatch
+`define ERR_INVALID_TYPE   4'd2   // type byte not 01 / 02 / 03
+`define ERR_ZERO_PQ        4'd3   // zero price or zero quantity
+`define ERR_TIMEOUT        4'd4   // inter-byte timeout; parser resynced
+`define ERR_FIFO_OVERFLOW  4'd5   // input FIFO overflow; order dropped
+`define ERR_BOOK_FULL      4'd6   // order book full; remainder dropped
+
+// Order-book opcodes
+`define OP_INSERT    2'd0
+`define OP_FIND_BEST 2'd1
+`define OP_UPDATE    2'd2
+
+// Side encoding
+`define SIDE_BUY  1'b0
+`define SIDE_SELL 1'b1
+
+`endif // ME_DEFS_VH
