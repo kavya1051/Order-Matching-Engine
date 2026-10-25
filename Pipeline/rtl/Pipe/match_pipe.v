@@ -190,5 +190,81 @@ module match_pipe #(
 
     assign busy = p0_valid || p1_valid || p2_valid || p3_valid || looping_r;
 
+
+    // Pipeline Sequential Control
     
+    always @(posedge clk) begin
+        if (rst) begin
+            p0_valid        <= 1'b0;
+            p0_side         <= 1'b0;
+            p0_id           <= {ID_W{1'b0}};
+            p0_price        <= {PRICE_W{1'b0}};
+            p0_qty          <= {QTY_W{1'b0}};
+            p0_ts           <= {TS_W{1'b0}};
+            p0_arrival      <= {CYC_W{1'b0}};
+
+            p1_valid        <= 1'b0;
+            p1_side         <= 1'b0;
+            p1_id           <= {ID_W{1'b0}};
+            p1_price        <= {PRICE_W{1'b0}};
+            p1_rem_qty      <= {QTY_W{1'b0}};
+            p1_ts           <= {TS_W{1'b0}};
+            p1_arrival      <= {CYC_W{1'b0}};
+
+            p2_valid        <= 1'b0;
+            p2_is_match     <= 1'b0;
+            p2_side         <= 1'b0;
+            p2_id           <= {ID_W{1'b0}};
+            p2_price        <= {PRICE_W{1'b0}};
+            p2_rem_qty      <= {QTY_W{1'b0}};
+            p2_arrival      <= {CYC_W{1'b0}};
+            p2_res_id       <= {ID_W{1'b0}};
+            p2_res_price    <= {PRICE_W{1'b0}};
+            p2_res_qty      <= {QTY_W{1'b0}};
+
+            p3_valid        <= 1'b0;
+            p3_is_match     <= 1'b0;
+            p3_side         <= 1'b0;
+            p3_id           <= {ID_W{1'b0}};
+            p3_price        <= {PRICE_W{1'b0}};
+            p3_trade_qty    <= {QTY_W{1'b0}};
+            p3_new_rem      <= {QTY_W{1'b0}};
+            p3_new_res      <= {QTY_W{1'b0}};
+            p3_buy_id       <= {ID_W{1'b0}};
+            p3_sell_id      <= {ID_W{1'b0}};
+            p3_trade_price  <= {PRICE_W{1'b0}};
+            p3_arrival      <= {CYC_W{1'b0}};
+
+            looping_r       <= 1'b0;
+            order_accepted  <= 1'b0;
+            order_done      <= 1'b0;
+            trade_accepted  <= 1'b0;
+            err_valid       <= 1'b0;
+            err_code        <= 4'd0;
+            err_id          <= {ID_W{1'b0}};
+
+            trade_valid     <= 1'b0;
+            trade_buy_id    <= {ID_W{1'b0}};
+            trade_sell_id   <= {ID_W{1'b0}};
+            trade_price     <= {PRICE_W{1'b0}};
+            trade_qty       <= {QTY_W{1'b0}};
+            trade_latency   <= 16'd0;
+
+            buy_ins_valid   <= 1'b0;
+            buy_ins_id      <= {ID_W{1'b0}};
+            buy_ins_price   <= {PRICE_W{1'b0}};
+            buy_ins_qty     <= {QTY_W{1'b0}};
+            buy_pop_valid   <= 1'b0;
+            buy_upd_valid   <= 1'b0;
+            buy_upd_qty     <= {QTY_W{1'b0}};
+
+            sell_ins_valid  <= 1'b0;
+            sell_ins_id     <= {ID_W{1'b0}};
+            sell_ins_price  <= {PRICE_W{1'b0}};
+            sell_ins_qty    <= {QTY_W{1'b0}};
+            sell_pop_valid  <= 1'b0;
+            sell_upd_valid  <= 1'b0;
+            sell_upd_qty    <= {QTY_W{1'b0}};
+        end
+    end
 endmodule
