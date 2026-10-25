@@ -164,5 +164,31 @@ module match_pipe #(
             assign opp_qty   = (p1_side == `SIDE_BUY) ? sell_head_qty   : buy_head_qty;
         end
     endgenerate
+    
+    // Crossing condition:
+    //   BUY  : opp_price <= inc_price
+    //   SELL : opp_price >= inc_price
+    wire p1_cross = opp_valid && ((p1_side == `SIDE_BUY) ? (opp_price <= p1_price)
+                                                         : (opp_price >= p1_price));
 
+    // Hazard check when FORWARDING == 0
+    always @(*) begin
+        stall_p1 = stall_p2;
+        if (FORWARDING == 0) begin
+            // If P2 or P3 is updating the opposite book, stall P1
+            if (p2_valid || p3_valid) begin
+                stall_p1 = 1'b1;
+            end
+        end
+        stall_p0 = stall_p1 || looping_r;
+    end
+
+    // Execution calculations
+    wire [QTY_W-1:0]  calc_trade_qty = (p2_rem_qty < p2_res_qty) ? p2_rem_qty : p2_res_qty;
+    wire [QTY_W-1:0]  calc_new_rem   = p2_rem_qty - calc_trade_qty;
+    wire [QTY_W-1:0]  calc_new_res   = p2_res_qty - calc_trade_qty;
+
+    assign busy = p0_valid || p1_valid || p2_valid || p3_valid || looping_r;
+
+    
 endmodule
