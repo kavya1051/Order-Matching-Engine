@@ -85,5 +85,33 @@ module trade_output (
     input  wire              tx_ready
 );
 
+     // Error FIFO (depth 8)
+    wire [19:0] err_fifo_wr_data = {err_code, err_id};
+    wire [19:0] err_fifo_rd_data;
+    wire        err_fifo_full;
+    wire        err_fifo_empty;
+    reg         err_fifo_rd_en;
+
+    assign dropped_err_pulse = err_valid && err_fifo_full;
+
+    sync_fifo #(
+        .WIDTH (20),
+        .DEPTH (8),
+        .ADDR_W(3)
+    ) u_err_fifo (
+        .clk     (clk),
+        .rst     (rst),
+        .wr_en   (err_valid && !err_fifo_full),
+        .wr_data (err_fifo_wr_data),
+        .full    (err_fifo_full),
+        .rd_en   (err_fifo_rd_en),
+        .rd_data (err_fifo_rd_data),
+        .empty   (err_fifo_empty),
+        .count   (),
+        .overflow()
+    );
+
+    wire [3:0]       current_err_code = err_fifo_rd_data[19:16];
+    wire [`ID_W-1:0] current_err_id   = err_fifo_rd_data[15:0];
 
 endmodule
