@@ -395,6 +395,30 @@ module match_pipe #(
                 end
             end
 
+            // -----------------------------------------------------------------
+            // P1 -> P2 Advance
+            // -----------------------------------------------------------------
+            if (!stall_p1) begin
+                if (p1_valid) begin
+                    p2_valid     <= 1'b1;
+                    p2_side      <= p1_side;
+                    p2_id        <= p1_id;
+                    p2_price     <= p1_price;
+                    p2_rem_qty   <= p1_rem_qty;
+                    p2_arrival   <= p1_arrival;
+                    p1_valid     <= 1'b0;
+
+                    if (p1_cross) begin
+                        p2_is_match  <= 1'b1;
+                        p2_res_id    <= opp_id;
+                        p2_res_price <= opp_price;
+                        p2_res_qty   <= opp_qty;
+                    end else begin
+                        p2_is_match  <= 1'b0;
+                    end
+                end
+            end
+
         end
     end
 endmodule
