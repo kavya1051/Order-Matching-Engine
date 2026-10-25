@@ -155,4 +155,8 @@ module trade_output (
         (pkt_type_r == PKT_STATS)     ? 5'd13 :
         (pkt_type_r == PKT_STATS_EXT) ? 5'd15 : 5'd0;
 
+     // Combinational next byte calculation based on (byte_idx + 1)
+    wire [4:0] next_idx = byte_idx + 5'd1;
+    reg  [7:0] next_byte;
+
 endmodule
