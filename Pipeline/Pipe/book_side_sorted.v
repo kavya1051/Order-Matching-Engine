@@ -120,4 +120,58 @@ module book_side_sorted #(
         end
     end
 
+    // Sequential update / shift registers
+    integer i;
+    always @(posedge clk) begin
+        if (rst) begin
+            count_r      <= {COUNT_W{1'b0}};
+            ins_rejected <= 1'b0;
+            for (i = 0; i < DEPTH; i = i + 1) begin
+                slot_id[i]    <= {ID_W{1'b0}};
+                slot_price[i] <= {PRICE_W{1'b0}};
+                slot_qty[i]   <= {QTY_W{1'b0}};
+            end
+        end else begin
+            ins_rejected <= 1'b0;
+
+            if (upd_valid) begin
+                if (count_r > 0) begin
+                    slot_qty[0] <= upd_qty;
+                end
+            end else if (pop_valid) begin
+                if (count_r > 0) begin
+                    count_r <= count_r - 1'b1;
+                    for (i = 0; i < DEPTH - 1; i = i + 1) begin
+                        slot_id[i]    <= slot_id[i+1];
+                        slot_price[i] <= slot_price[i+1];
+                        slot_qty[i]   <= slot_qty[i+1];
+                    end
+                    slot_id[DEPTH-1]    <= {ID_W{1'b0}};
+                    slot_price[DEPTH-1] <= {PRICE_W{1'b0}};
+                    slot_qty[DEPTH-1]   <= {QTY_W{1'b0}};
+                end
+            end else if (ins_valid) begin
+                if (count_r == DEPTH[COUNT_W-1:0]) begin
+                    ins_rejected <= 1'b1;
+                end else begin
+                    count_r <= count_r + 1'b1;
+                    for (i = 0; i < DEPTH; i = i + 1) begin
+                        if (i == ins_idx) begin
+                            slot_id[i]    <= ins_id;
+                            slot_price[i] <= ins_price;
+                            slot_qty[i]   <= ins_qty;
+                        end else if (i > ins_idx) begin
+                            slot_id[i]    <= slot_id[i-1];
+                            slot_price[i] <= slot_price[i-1];
+                            slot_qty[i]   <= slot_qty[i-1];
+                        end
+                        // i < ins_idx remains unchanged
+                    end
+                end
+            end
+        end
+    end
+
+    
+
 endmodule
