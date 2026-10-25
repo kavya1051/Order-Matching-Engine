@@ -93,4 +93,51 @@ module match_pipe #(
     // Multi-match loop flag
     reg looping_r;
 
+    
+    // Stage Registers Declarations
+    
+    // P0: Fetch / Decode Stage
+    reg               p0_valid;
+    reg               p0_side;
+    reg [ID_W-1:0]    p0_id;
+    reg [PRICE_W-1:0] p0_price;
+    reg [QTY_W-1:0]   p0_qty;
+    reg [TS_W-1:0]    p0_ts;
+    reg [CYC_W-1:0]   p0_arrival;
+
+    // P1: Compare Stage
+    reg               p1_valid;
+    reg               p1_side;
+    reg [ID_W-1:0]    p1_id;
+    reg [PRICE_W-1:0] p1_price;
+    reg [QTY_W-1:0]   p1_rem_qty;
+    reg [TS_W-1:0]    p1_ts;
+    reg [CYC_W-1:0]   p1_arrival;
+
+    // P2: Execute Stage
+    reg               p2_valid;
+    reg               p2_is_match;
+    reg               p2_side;
+    reg [ID_W-1:0]    p2_id;
+    reg [PRICE_W-1:0] p2_price;
+    reg [QTY_W-1:0]   p2_rem_qty;
+    reg [CYC_W-1:0]   p2_arrival;
+    reg [ID_W-1:0]    p2_res_id;
+    reg [PRICE_W-1:0] p2_res_price;
+    reg [QTY_W-1:0]   p2_res_qty;
+
+    // P3: Commit Stage
+    reg               p3_valid;
+    reg               p3_is_match;
+    reg               p3_side;
+    reg [ID_W-1:0]    p3_id;
+    reg [PRICE_W-1:0] p3_price;
+    reg [QTY_W-1:0]   p3_trade_qty;
+    reg [QTY_W-1:0]   p3_new_rem;
+    reg [QTY_W-1:0]   p3_new_res;
+    reg [ID_W-1:0]    p3_buy_id;
+    reg [ID_W-1:0]    p3_sell_id;
+    reg [PRICE_W-1:0] p3_trade_price;
+    reg [CYC_W-1:0]   p3_arrival;
+
 endmodule
