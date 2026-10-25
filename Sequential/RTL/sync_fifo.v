@@ -26,5 +26,16 @@ module sync_fifo #(
     reg [ADDR_W-1:0] rd_ptr;
     reg [ADDR_W:0]   count_r;   // 0 .. DEPTH inclusive
 
+    // Status flags
+    assign full    = (count_r == DEPTH[ADDR_W:0]);
+    assign empty   = (count_r == {(ADDR_W+1){1'b0}});
+    assign count   = count_r;
+
+    // FWFT: read data is always the head of the FIFO
+    assign rd_data = mem[rd_ptr];
+
+    // Internal control
+    wire do_rd = rd_en && !empty;
+    wire do_wr = wr_en && (!full || do_rd);
 
 endmodule
