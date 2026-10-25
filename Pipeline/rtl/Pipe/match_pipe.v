@@ -78,4 +78,19 @@ module match_pipe #(
     output wire                      busy
 );
 
+
+    // Control & Stall signals
+    
+    wire stall_p3;
+    wire stall_p2;
+    reg  stall_p1;
+    reg  stall_p0;
+
+    // P3 stalls only if trade output is not ready when a trade is valid
+    assign stall_p3 = trade_valid && !trade_ready;
+    assign stall_p2 = stall_p3;
+
+    // Multi-match loop flag
+    reg looping_r;
+
 endmodule
