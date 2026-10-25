@@ -233,4 +233,35 @@ module trade_output (
         end
     end
 
+     always @(posedge clk) begin
+        if (rst) begin
+            trade_ready       <= 1'b1;
+            tx_valid          <= 1'b0;
+            tx_data           <= 8'd0;
+            pkt_type_r        <= PKT_NONE;
+            byte_idx          <= 5'd0;
+            chk_acc           <= 8'd0;
+            stats_pending     <= 1'b0;
+            stats_ext_pending <= 1'b0;
+            err_fifo_rd_en    <= 1'b0;
+            lt_buy_id         <= {`ID_W{1'b0}};
+            lt_sell_id        <= {`ID_W{1'b0}};
+            lt_price          <= {`PRICE_W{1'b0}};
+            lt_qty            <= {`QTY_W{1'b0}};
+            lt_latency        <= 16'd0;
+            lt_err_code       <= 4'd0;
+            lt_err_id         <= {`ID_W{1'b0}};
+            ls_orders         <= 32'd0;
+            ls_trades         <= 32'd0;
+            ls_active         <= 32'd0;
+            ls_min_lat        <= 16'd0;
+            ls_max_lat        <= 16'd0;
+            ls_sum_lat        <= 32'd0;
+            ls_hwm            <= 16'd0;
+            ls_ovf            <= 16'd0;
+            ls_drop           <= 16'd0;
+        end
+
+     end
+
 endmodule
