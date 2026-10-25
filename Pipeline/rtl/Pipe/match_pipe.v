@@ -266,5 +266,37 @@ module match_pipe #(
             sell_upd_valid  <= 1'b0;
             sell_upd_qty    <= {QTY_W{1'b0}};
         end
+        else begin
+            // Default 1-cycle pulses
+            order_accepted <= 1'b0;
+            order_done     <= 1'b0;
+            trade_accepted <= 1'b0;
+            err_valid      <= 1'b0;
+
+            buy_ins_valid  <= 1'b0;
+            buy_pop_valid  <= 1'b0;
+            buy_upd_valid  <= 1'b0;
+            sell_ins_valid <= 1'b0;
+            sell_pop_valid <= 1'b0;
+            sell_upd_valid <= 1'b0;
+
+            // Clear trade_valid if accepted by downstream
+            if (trade_valid && trade_ready) begin
+                trade_valid    <= 1'b0;
+                trade_accepted <= 1'b1;
+            end
+
+            // Check for book insertion rejection from previous cycle insert
+            if (buy_ins_rejected) begin
+                err_valid <= 1'b1;
+                err_code  <= `ERR_BOOK_FULL;
+                err_id    <= buy_ins_id;
+            end
+            if (sell_ins_rejected) begin
+                err_valid <= 1'b1;
+                err_code  <= `ERR_BOOK_FULL;
+                err_id    <= sell_ins_id;
+            end
+        end
     end
 endmodule
