@@ -38,5 +38,27 @@ module bench_gen #(
     output reg                  bench_done_stats_req
 );
 
+// States
+    localparam S_IDLE        = 2'd0;
+    localparam S_INJECT      = 2'd1;
+    localparam S_WAIT_DRAIN  = 2'd2;
+    localparam S_DONE_PULSE  = 2'd3;
+
+    reg [1:0]  state;
+    reg [15:0] lfsr;
+    reg [15:0] total_orders;
+    reg [15:0] injected_count;
+    reg [15:0] current_span;
+    reg [3:0]  idle_wait_cnt;
+
+    // 16-bit Fibonacci LFSR taps: x^16 + x^14 + x^13 + x^11 + 1
+    wire feedback = lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10];
+    wire [15:0] lfsr_next = {lfsr[14:0], feedback};
+
+    // Combinational field calculation from LFSR
+    wire        calc_side  = lfsr[0];
+    wire [15:0] calc_qty   = {12'd0, lfsr[4:1]} + 16'd1; // 1..16
+    wire [15:0] price_offset = {13'd0, lfsr[7:5]};
+    wire [15:0] calc_price = (current_span == 0) ? MID_PRICE : (MID_PRICE - current_span + price_offset);
 
 endmodule
