@@ -79,4 +79,45 @@ module book_side_sorted #(
         end
     end
 
+    // Fast check if new inserted order becomes the new head (beats slot 0)
+    // Strictly better: BUY -> ins_price > slot_price[0], SELL -> ins_price < slot_price[0]
+    wire is_new_head = (count_r == 0) || ((SIDE == 0) ? (ins_price > slot_price[0])
+                                                      : (ins_price < slot_price[0]));
+
+    // Combinational Next Head View
+    always @(*) begin
+        if (rst) begin
+            next_head_valid = 1'b0;
+            next_head_id    = {ID_W{1'b0}};
+            next_head_price = {PRICE_W{1'b0}};
+            next_head_qty   = {QTY_W{1'b0}};
+        end else if (upd_valid && (count_r > 0)) begin
+            next_head_valid = 1'b1;
+            next_head_id    = slot_id[0];
+            next_head_price = slot_price[0];
+            next_head_qty   = upd_qty;
+        end else if (pop_valid) begin
+            next_head_valid = (count_r > 1);
+            next_head_id    = (count_r > 1) ? slot_id[1]    : {ID_W{1'b0}};
+            next_head_price = (count_r > 1) ? slot_price[1] : {PRICE_W{1'b0}};
+            next_head_qty   = (count_r > 1) ? slot_qty[1]   : {QTY_W{1'b0}};
+        end else if (ins_valid && (count_r < DEPTH[COUNT_W-1:0])) begin
+            next_head_valid = 1'b1;
+            if (is_new_head) begin
+                next_head_id    = ins_id;
+                next_head_price = ins_price;
+                next_head_qty   = ins_qty;
+            end else begin
+                next_head_id    = slot_id[0];
+                next_head_price = slot_price[0];
+                next_head_qty   = slot_qty[0];
+            end
+        end else begin
+            next_head_valid = (count_r > 0);
+            next_head_id    = slot_id[0];
+            next_head_price = slot_price[0];
+            next_head_qty   = slot_qty[0];
+        end
+    end
+
 endmodule
