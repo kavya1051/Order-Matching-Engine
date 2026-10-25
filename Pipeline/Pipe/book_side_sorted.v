@@ -43,4 +43,19 @@ module book_side_sorted #(
     output reg                  ins_rejected
 );
 
+    // Storage registers
+    reg [ID_W-1:0]    slot_id    [0:DEPTH-1];
+    reg [PRICE_W-1:0] slot_price [0:DEPTH-1];
+    reg [QTY_W-1:0]   slot_qty   [0:DEPTH-1];
+    reg [COUNT_W-1:0] count_r;
+
+    assign count = count_r;
+    assign empty = (count_r == 0);
+    assign full  = (count_r == DEPTH[COUNT_W-1:0]);
+
+    assign head_valid = (count_r > 0);
+    assign head_id    = slot_id[0];
+    assign head_price = slot_price[0];
+    assign head_qty   = slot_qty[0];
+
 endmodule
