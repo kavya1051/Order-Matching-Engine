@@ -82,3 +82,11 @@
 `define PKT_HEADER_STATS     8'h66   // FPGA -> host stats packet
 `define PKT_HEADER_STATS_EXT 8'h67   // FPGA -> host extended stats packet
 `define PKT_HEADER_ERR       8'hEE   // FPGA -> host error packet
+ 
+// ---------------------------------------------------------------------------
+// Packet type codes (host -> FPGA, byte 1)
+// ---------------------------------------------------------------------------
+`define PKT_TYPE_BUY         8'h01
+`define PKT_TYPE_SELL        8'h02
+`define PKT_TYPE_STATS_REQ   8'h03
+`define PKT_TYPE_BENCH_START 8'h04
