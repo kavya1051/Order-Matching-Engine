@@ -159,4 +159,78 @@ module trade_output (
     wire [4:0] next_idx = byte_idx + 5'd1;
     reg  [7:0] next_byte;
 
+     always @(*) begin
+        next_byte = 8'd0;
+        if (next_idx == last_byte) begin
+            next_byte = chk_acc;
+        end else begin
+            case (pkt_type_r)
+                PKT_TRADE: begin
+                    case (next_idx)
+                        5'd1:  next_byte = lt_buy_id[`ID_W-1:8];
+                        5'd2:  next_byte = lt_buy_id[7:0];
+                        5'd3:  next_byte = lt_sell_id[`ID_W-1:8];
+                        5'd4:  next_byte = lt_sell_id[7:0];
+                        5'd5:  next_byte = lt_price[`PRICE_W-1:8];
+                        5'd6:  next_byte = lt_price[7:0];
+                        5'd7:  next_byte = lt_qty[`QTY_W-1:8];
+                        5'd8:  next_byte = lt_qty[7:0];
+                        5'd9:  next_byte = lt_latency[15:8];
+                        5'd10: next_byte = lt_latency[7:0];
+                        default: next_byte = 8'd0;
+                    endcase
+                end
+
+                PKT_ERR: begin
+                    case (next_idx)
+                        5'd1:  next_byte = {4'd0, lt_err_code};
+                        5'd2:  next_byte = lt_err_id[`ID_W-1:8];
+                        5'd3:  next_byte = lt_err_id[7:0];
+                        default: next_byte = 8'd0;
+                    endcase
+                end
+
+                PKT_STATS: begin
+                    case (next_idx)
+                        5'd1:  next_byte = ls_orders[31:24];
+                        5'd2:  next_byte = ls_orders[23:16];
+                        5'd3:  next_byte = ls_orders[15:8];
+                        5'd4:  next_byte = ls_orders[7:0];
+                        5'd5:  next_byte = ls_trades[31:24];
+                        5'd6:  next_byte = ls_trades[23:16];
+                        5'd7:  next_byte = ls_trades[15:8];
+                        5'd8:  next_byte = ls_trades[7:0];
+                        5'd9:  next_byte = ls_active[31:24];
+                        5'd10: next_byte = ls_active[23:16];
+                        5'd11: next_byte = ls_active[15:8];
+                        5'd12: next_byte = ls_active[7:0];
+                        default: next_byte = 8'd0;
+                    endcase
+                end
+
+                PKT_STATS_EXT: begin
+                    case (next_idx)
+                        5'd1:  next_byte = ls_min_lat[15:8];
+                        5'd2:  next_byte = ls_min_lat[7:0];
+                        5'd3:  next_byte = ls_max_lat[15:8];
+                        5'd4:  next_byte = ls_max_lat[7:0];
+                        5'd5:  next_byte = ls_sum_lat[31:24];
+                        5'd6:  next_byte = ls_sum_lat[23:16];
+                        5'd7:  next_byte = ls_sum_lat[15:8];
+                        5'd8:  next_byte = ls_sum_lat[7:0];
+                        5'd9:  next_byte = ls_hwm[15:8];
+                        5'd10: next_byte = ls_hwm[7:0];
+                        5'd11: next_byte = ls_ovf[15:8];
+                        5'd12: next_byte = ls_ovf[7:0];
+                        5'd13: next_byte = ls_drop[15:8];
+                        5'd14: next_byte = ls_drop[7:0];
+                        default: next_byte = 8'd0;
+                    endcase
+                end
+
+                default: next_byte = 8'd0;
+            endcase
+        end
+    end
+
 endmodule
