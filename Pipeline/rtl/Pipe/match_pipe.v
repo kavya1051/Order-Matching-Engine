@@ -140,4 +140,29 @@ module match_pipe #(
     reg [PRICE_W-1:0] p3_trade_price;
     reg [CYC_W-1:0]   p3_arrival;
 
+    // FIFO read control
+    always @(*) begin
+        fifo_rd_en = !fifo_empty && !p0_valid && !looping_r;
+    end
+
+    // Opposite book head selection (with forwarding if enabled)
+    wire              opp_valid;
+    wire [ID_W-1:0]   opp_id;
+    wire [PRICE_W-1:0] opp_price;
+    wire [QTY_W-1:0]  opp_qty;
+
+    generate
+        if (FORWARDING == 1) begin : g_fwd
+            assign opp_valid = (p1_side == `SIDE_BUY) ? sell_next_valid : buy_next_valid;
+            assign opp_id    = (p1_side == `SIDE_BUY) ? sell_next_id    : buy_next_id;
+            assign opp_price = (p1_side == `SIDE_BUY) ? sell_next_price : buy_next_price;
+            assign opp_qty   = (p1_side == `SIDE_BUY) ? sell_next_qty   : buy_next_qty;
+        end else begin : g_no_fwd
+            assign opp_valid = (p1_side == `SIDE_BUY) ? sell_head_valid : buy_head_valid;
+            assign opp_id    = (p1_side == `SIDE_BUY) ? sell_head_id    : buy_head_id;
+            assign opp_price = (p1_side == `SIDE_BUY) ? sell_head_price : buy_head_price;
+            assign opp_qty   = (p1_side == `SIDE_BUY) ? sell_head_qty   : buy_head_qty;
+        end
+    endgenerate
+
 endmodule
