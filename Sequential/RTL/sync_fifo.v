@@ -38,4 +38,40 @@ module sync_fifo #(
     wire do_rd = rd_en && !empty;
     wire do_wr = wr_en && (!full || do_rd);
 
+       // Sequential logic
+    always @(posedge clk) begin
+        if (rst) begin
+            wr_ptr  <= {ADDR_W{1'b0}};
+            rd_ptr  <= {ADDR_W{1'b0}};
+            count_r <= {(ADDR_W+1){1'b0}};
+            overflow<= 1'b0;
+        end else begin
+            overflow <= 1'b0;   // default: no overflow pulse
+
+            // Write
+            if (wr_en && full && !do_rd) begin
+                overflow <= 1'b1;   // write ignored; raise overflow
+            end else if (do_wr) begin
+                mem[wr_ptr] <= wr_data;
+                wr_ptr      <= (wr_ptr == DEPTH[ADDR_W-1:0] - {{(ADDR_W-1){1'b0}},1'b1})
+                               ? {ADDR_W{1'b0}} : wr_ptr + {{(ADDR_W-1){1'b0}},1'b1};
+            end
+
+            // Read
+            if (do_rd) begin
+                rd_ptr <= (rd_ptr == DEPTH[ADDR_W-1:0] - {{(ADDR_W-1){1'b0}},1'b1})
+                          ? {ADDR_W{1'b0}} : rd_ptr + {{(ADDR_W-1){1'b0}},1'b1};
+            end
+
+            // Count update
+            if (do_wr && !do_rd) begin
+                count_r <= count_r + {{ADDR_W{1'b0}},1'b1};
+            end else if (do_rd && !do_wr) begin
+                count_r <= count_r - {{ADDR_W{1'b0}},1'b1};
+            end
+            // do_wr && do_rd: count unchanged
+        end
+    end
+
+
 endmodule
