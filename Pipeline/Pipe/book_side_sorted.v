@@ -1,0 +1,46 @@
+`timescale 1ns / 1ps
+
+module book_side_sorted #(
+    parameter DEPTH   = 16,
+    parameter SIDE    = 0,     // 0 = BUY, 1 = SELL
+    parameter ID_W    = 16,
+    parameter PRICE_W = 16,
+    parameter QTY_W   = 16,
+    parameter COUNT_W = 5      // ceil(log2(DEPTH+1))
+) (
+    input  wire                 clk,
+    input  wire                 rst,
+
+    // Insert command
+    input  wire                 ins_valid,
+    input  wire [ID_W-1:0]      ins_id,
+    input  wire [PRICE_W-1:0]   ins_price,
+    input  wire [QTY_W-1:0]     ins_qty,
+
+    // Pop head command
+    input  wire                 pop_valid,
+
+    // Update head command
+    input  wire                 upd_valid,
+    input  wire [QTY_W-1:0]     upd_qty,
+
+    // Current Head Outputs (Slot 0)
+    output wire                 head_valid,
+    output wire [ID_W-1:0]      head_id,
+    output wire [PRICE_W-1:0]   head_price,
+    output wire [QTY_W-1:0]     head_qty,
+
+    // Combinational Next Head Outputs (for forwarding unit)
+    output reg                  next_head_valid,
+    output reg  [ID_W-1:0]      next_head_id,
+    output reg  [PRICE_W-1:0]   next_head_price,
+    output reg  [QTY_W-1:0]     next_head_qty,
+
+    // Status
+    output wire [COUNT_W-1:0]   count,
+    output wire                 empty,
+    output wire                 full,
+    output reg                  ins_rejected
+);
+
+endmodule
