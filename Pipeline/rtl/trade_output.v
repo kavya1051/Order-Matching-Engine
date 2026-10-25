@@ -330,6 +330,38 @@ module trade_output (
                     trade_ready <= 1'b1;
                     tx_valid    <= 1'b0;
                 end
+        end else begin
+                // In progress: advance bytes upon tx_ready
+                if (tx_valid && tx_ready) begin
+                    if (byte_idx == last_byte) begin
+                        // Completed packet
+                        tx_valid <= 1'b0;
+                        if (pkt_type_r == PKT_STATS && stats_ext_pending) begin
+                            // Immediately chain into STATS_EXT
+                            pkt_type_r        <= PKT_STATS_EXT;
+                            stats_ext_pending <= 1'b0;
+                            byte_idx          <= 5'd0;
+                            chk_acc           <= 8'd0;
+                            tx_valid          <= 1'b1;
+                            tx_data           <= `PKT_HEADER_STATS_EXT;
+                        end else begin
+                            pkt_type_r  <= PKT_NONE;
+                            trade_ready <= 1'b1;
+                        end
+                    end else begin
+                        byte_idx <= next_idx;
+                        tx_valid <= 1'b1;
+                        tx_data  <= next_byte;
+
+                        // Checksum accumulation of bytes 1..last_byte-1
+                        if (next_idx == 5'd1) begin
+                            chk_acc <= next_byte;
+                        end else if (next_idx < last_byte) begin
+                            chk_acc <= chk_acc ^ next_byte;
+                        end
+                    end
+                end
+            end
         end
 
      end
