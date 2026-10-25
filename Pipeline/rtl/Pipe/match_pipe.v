@@ -395,9 +395,9 @@ module match_pipe #(
                 end
             end
 
-            // -----------------------------------------------------------------
+            
             // P1 -> P2 Advance
-            // -----------------------------------------------------------------
+            
             if (!stall_p1) begin
                 if (p1_valid) begin
                     p2_valid     <= 1'b1;
@@ -418,7 +418,24 @@ module match_pipe #(
                     end
                 end
             end
+            
+            
+            // P0 -> P1 Advance
+            
+            if (!stall_p0) begin
+                if (p0_valid) begin
+                    p1_valid   <= 1'b1;
+                    p1_side    <= p0_side;
+                    p1_id      <= p0_id;
+                    p1_price   <= p0_price;
+                    p1_rem_qty <= p0_qty;
+                    p1_ts      <= p0_ts;
+                    p1_arrival <= p0_arrival;
+                    p0_valid   <= 1'b0;
+                end
+            end
 
+            
         end
     end
 endmodule
