@@ -18,4 +18,13 @@ module sync_fifo #(
     output reg               overflow
 );
 
+    // Storage
+    reg [WIDTH-1:0]  mem [0:DEPTH-1];
+
+    // Pointers and count
+    reg [ADDR_W-1:0] wr_ptr;
+    reg [ADDR_W-1:0] rd_ptr;
+    reg [ADDR_W:0]   count_r;   // 0 .. DEPTH inclusive
+
+
 endmodule
