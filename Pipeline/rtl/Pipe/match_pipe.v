@@ -297,6 +297,76 @@ module match_pipe #(
                 err_code  <= `ERR_BOOK_FULL;
                 err_id    <= sell_ins_id;
             end
+
+            // P3 -> Commit Stage Execution
+            
+            if (p3_valid && !stall_p3) begin
+                p3_valid <= 1'b0;
+
+                if (p3_is_match) begin
+                    // Emit trade output
+                    trade_valid   <= 1'b1;
+                    trade_buy_id  <= p3_buy_id;
+                    trade_sell_id <= p3_sell_id;
+                    trade_price   <= p3_trade_price;
+                    trade_qty     <= p3_trade_qty;
+
+                    // Saturating 16-bit latency
+                    if ((cycle_cnt - p3_arrival) > 32'hFFFF)
+                        trade_latency <= 16'hFFFF;
+                    else
+                        trade_latency <= (cycle_cnt - p3_arrival);
+
+                    // Update resting book
+                    if (p3_side == `SIDE_BUY) begin
+                        // Resting order was SELL
+                        if (p3_new_res == 0) begin
+                            sell_pop_valid <= 1'b1;
+                        end else begin
+                            sell_upd_valid <= 1'b1;
+                            sell_upd_qty   <= p3_new_res;
+                        end
+                    end else begin
+                        // Resting order was BUY
+                        if (p3_new_res == 0) begin
+                            buy_pop_valid <= 1'b1;
+                        end else begin
+                            buy_upd_valid <= 1'b1;
+                            buy_upd_qty   <= p3_new_res;
+                        end
+                    end
+
+                    // Check incoming order remainder
+                    if (p3_new_rem == 0) begin
+                        looping_r  <= 1'b0;
+                        order_done <= 1'b1;
+                    end else begin
+                        // Multi-match loop: reload remainder into P1
+                        looping_r       <= 1'b1;
+                        p1_valid        <= 1'b1;
+                        p1_side         <= p3_side;
+                        p1_id           <= p3_id;
+                        p1_price        <= p3_price;
+                        p1_rem_qty      <= p3_new_rem;
+                        p1_arrival      <= p3_arrival;
+                    end
+                end else begin
+                    // Non-crossing order: insert remainder into own book
+                    if (p3_side == `SIDE_BUY) begin
+                        buy_ins_valid <= 1'b1;
+                        buy_ins_id    <= p3_id;
+                        buy_ins_price <= p3_price;
+                        buy_ins_qty   <= p3_new_rem;
+                    end else begin
+                        sell_ins_valid <= 1'b1;
+                        sell_ins_id    <= p3_id;
+                        sell_ins_price <= p3_price;
+                        sell_ins_qty   <= p3_new_rem;
+                    end
+                    looping_r  <= 1'b0;
+                    order_done <= 1'b1;
+                end
+            end
         end
     end
 endmodule
